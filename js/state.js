@@ -16,6 +16,8 @@
       this.totalLevels = totalLevels;
       this.mode = STATES.TITLE;
       this.levelIndex = 0;
+      this.unlockedLevels = 1; // Level 1 unlocked by default; Level 2 unlocks on Level 1 completion
+      this.completedLevels = new Set();
       this.totalShardsCollected = 0;
       this.elapsedTime = 0;
       this.listeners = new Set();
@@ -49,6 +51,18 @@
     restartLevel() {
       this.mode = STATES.PLAYING;
       this._emit();
+    }
+
+    markLevelCompleted(index) {
+      this.completedLevels.add(index);
+      if (index + 1 < this.totalLevels) {
+        this.unlockedLevels = Math.max(this.unlockedLevels, index + 2);
+      }
+      this._emit();
+    }
+
+    isLevelUnlocked(index) {
+      return index < this.unlockedLevels;
     }
 
     advanceLevel() {

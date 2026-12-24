@@ -32,23 +32,38 @@
   const levelCompleteStats = document.getElementById("levelCompleteStats");
   const victoryStats = document.getElementById("victoryStats");
 
-  // Populate level select cards
-  Kaleido.LEVELS.forEach((lvl, idx) => {
-    const btn = document.createElement("button");
-    btn.className = "level-card";
-    btn.innerHTML = `
-      <div>
-        <div class="level-card-num">Chamber ${lvl.id}</div>
-        <div class="level-card-name">${lvl.name}</div>
-      </div>
-      <span class="level-card-badge">${lvl.shards.length} Shards</span>
-    `;
-    btn.addEventListener("click", () => {
-      overlayLevelSelect.classList.add("hidden");
-      game.startLevel(idx);
+  // Dynamically render Level Select cards reflecting completion & unlock status
+  function renderLevelSelect() {
+    levelList.innerHTML = "";
+    Kaleido.LEVELS.forEach((lvl, idx) => {
+      const unlocked = game.state.isLevelUnlocked(idx);
+      const completed = game.state.completedLevels.has(idx);
+      const btn = document.createElement("button");
+      btn.className = "level-card";
+      btn.disabled = !unlocked;
+      btn.style.opacity = unlocked ? "1" : "0.5";
+      btn.style.cursor = unlocked ? "pointer" : "not-allowed";
+      const badgeText = completed
+        ? "Completed ✓"
+        : unlocked
+          ? `${lvl.shards.length} Shards`
+          : "Locked 🔒";
+      btn.innerHTML = `
+        <div>
+          <div class="level-card-num">Chamber ${lvl.id}</div>
+          <div class="level-card-name">${lvl.name}</div>
+        </div>
+        <span class="level-card-badge">${badgeText}</span>
+      `;
+      if (unlocked) {
+        btn.addEventListener("click", () => {
+          overlayLevelSelect.classList.add("hidden");
+          game.startLevel(idx);
+        });
+      }
+      levelList.appendChild(btn);
     });
-    levelList.appendChild(btn);
-  });
+  }
 
   const game = new Kaleido.Game(canvas, {
     onUpdate(info) {
@@ -124,6 +139,7 @@
   // Wire UI buttons
   document.getElementById("btnStart").addEventListener("click", () => game.startNewGame());
   document.getElementById("btnLevelSelect").addEventListener("click", () => {
+    renderLevelSelect();
     overlays.TITLE.classList.add("hidden");
     overlayLevelSelect.classList.remove("hidden");
   });
