@@ -1,0 +1,65 @@
+(function (root) {
+  const Kaleido = (root.Kaleido = root.Kaleido || {});
+
+  const canvas = document.getElementById("gameCanvas");
+  const hud = document.getElementById("hud");
+  const hudLevel = document.getElementById("hudLevel");
+  const hudLevelName = document.getElementById("hudLevelName");
+  const hudShards = document.getElementById("hudShards");
+  const hudBeam = document.getElementById("hudBeam");
+
+  const overlays = {
+    TITLE: document.getElementById("overlayTitle"),
+    PAUSED: document.getElementById("overlayPause"),
+    LEVEL_COMPLETE: document.getElementById("overlayLevelComplete"),
+    GAME_OVER: document.getElementById("overlayGameOver"),
+    VICTORY: document.getElementById("overlayVictory"),
+  };
+
+  const levelCompleteStats = document.getElementById("levelCompleteStats");
+  const victoryStats = document.getElementById("victoryStats");
+
+  const game = new Kaleido.Game(canvas, {
+    onUpdate(info) {
+      hudLevel.textContent = `Level ${info.levelId}`;
+      hudLevelName.textContent = info.levelName;
+      hudShards.textContent = `Shards ${info.shardsCollected}/${info.shardsTotal}`;
+      hudBeam.textContent = info.receiverActive ? "Beam: Aligned" : "Beam: Dim";
+      hudBeam.classList.toggle("active", info.receiverActive);
+      levelCompleteStats.textContent = `Shards collected: ${info.shardsCollected}/${info.shardsTotal}`;
+    },
+  });
+
+  function syncOverlays(state) {
+    Object.values(overlays).forEach((el) => el.classList.add("hidden"));
+    const activeOverlay = overlays[state.mode];
+    if (activeOverlay) {
+      activeOverlay.classList.remove("hidden");
+    }
+    hud.classList.toggle("hidden", state.mode === Kaleido.STATES.TITLE);
+
+    if (state.mode === Kaleido.STATES.VICTORY) {
+      victoryStats.textContent = `Total shards collected: ${state.totalShardsCollected} • Time: ${state.elapsedTime.toFixed(1)}s`;
+    }
+  }
+
+  game.state.subscribe(syncOverlays);
+  syncOverlays(game.state);
+
+  // Wire UI buttons
+  document.getElementById("btnStart").addEventListener("click", () => game.startNewGame());
+  document.getElementById("btnReset").addEventListener("click", () => game.restartCurrentLevel());
+  document.getElementById("btnPause").addEventListener("click", () => game.state.togglePause());
+  document.getElementById("btnResume").addEventListener("click", () => game.state.togglePause());
+  document.getElementById("btnRestartPause").addEventListener("click", () => game.restartCurrentLevel());
+  document.getElementById("btnNextLevel").addEventListener("click", () => game.nextLevel());
+  document.getElementById("btnReplayLevel").addEventListener("click", () => game.restartCurrentLevel());
+  document.getElementById("btnRetry").addEventListener("click", () => game.restartCurrentLevel());
+  document.getElementById("btnPlayAgain").addEventListener("click", () => game.startNewGame());
+
+  // Responsive scaling on resize
+  window.addEventListener("resize", () => game.renderer.resize());
+
+  // Kick off game loop
+  game.startLoop();
+})(window);

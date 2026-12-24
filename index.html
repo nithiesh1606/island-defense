@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1462: Kaleido Heliostat</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage">
+      <canvas id="gameCanvas" width="960" height="540" aria-label="G1462: Kaleido Heliostat game canvas"></canvas>
+
+      <!-- In-game minimal HUD -->
+      <div id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-left">
+          <span class="hud-pill" id="hudLevel">Level 1</span>
+          <span class="hud-pill" id="hudLevelName">First Refraction</span>
+        </div>
+        <div class="hud-center">
+          <span class="hud-pill" id="hudShards">Shards 0/0</span>
+          <span class="hud-pill" id="hudBeam">Beam: Dim</span>
+        </div>
+        <div class="hud-right">
+          <button id="btnReset" class="icon-btn" title="Restart Level (R)">↻</button>
+          <button id="btnPause" class="icon-btn" title="Pause (P)">⏸</button>
+        </div>
+      </div>
+
+      <!-- Title Overlay -->
+      <div id="overlayTitle" class="overlay">
+        <div class="card">
+          <p class="eyebrow">G1462</p>
+          <h1>Kaleido Heliostat</h1>
+          <p class="subtitle">
+            Align the prismatic mirrors, route the solar beam to awaken the sanctum crystal, and step through the open gate.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
+            <div><kbd>Q</kbd> / <kbd>E</kbd> Rotate Mirror</div>
+            <div><kbd>R</kbd> Restart Level</div>
+            <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause</div>
+          </div>
+          <button id="btnStart" class="primary-btn">Start Expedition</button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="overlayPause" class="overlay hidden">
+        <div class="card card-compact">
+          <h2>Paused</h2>
+          <p class="subtitle">The sunbeam waits for your command.</p>
+          <div class="btn-row">
+            <button id="btnResume" class="primary-btn">Resume</button>
+            <button id="btnRestartPause" class="secondary-btn">Restart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Complete Overlay -->
+      <div id="overlayLevelComplete" class="overlay hidden">
+        <div class="card card-compact">
+          <p class="eyebrow">Chamber Aligned</p>
+          <h2 id="levelCompleteTitle">Level Complete</h2>
+          <p class="subtitle" id="levelCompleteStats">Shards: 0/0</p>
+          <div class="btn-row">
+            <button id="btnNextLevel" class="primary-btn">Next Chamber</button>
+            <button id="btnReplayLevel" class="secondary-btn">Replay</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="overlayGameOver" class="overlay hidden">
+        <div class="card card-compact">
+          <p class="eyebrow">Beam Shattered</p>
+          <h2>Eclipse Reached</h2>
+          <p class="subtitle">A shadow sentinel disrupted the heliostat.</p>
+          <div class="btn-row">
+            <button id="btnRetry" class="primary-btn">Try Again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory Overlay -->
+      <div id="overlayVictory" class="overlay hidden">
+        <div class="card">
+          <p class="eyebrow">Sanctum Restored</p>
+          <h2>Kaleido Heliostat Complete</h2>
+          <p class="subtitle" id="victoryStats">All chambers illuminated.</p>
+          <button id="btnPlayAgain" class="primary-btn">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered scripts (classic global namespace so file:// and http:// both work) -->
+  <script src="js/config.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/collision.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

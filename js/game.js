@@ -1,0 +1,347 @@
+(function (root) {
+  const Kaleido = (root.Kaleido = root.Kaleido || {});
+
+  class Game {
+    constructor(canvas, hudCallbacks) {
+      this.config = Kaleido.CONFIG;
+      this.canvas = canvas;
+      this.hudCallbacks = hudCallbacks || {};
+
+      this.input = new Kaleido.InputManager(canvas, this.config);
+      this.state = new Kaleido.GameStateManager(Kaleido.LEVELS.length);
+      this.collision = Kaleido.CollisionSystem;
+      this.renderer = new Kaleido.Renderer(canvas, this.config);
+
+      this.world = null;
+      this.time = 0;
+      this.rafId = null;
+      this.lastFrame = 0;
+
+      this.loadLevel(0);
+      this.renderer.resize();
+      this._emitHud();
+    }
+
+    loadLevel(index) {
+      const def = Kaleido.LEVELS[index];
+      this.world = {
+        levelId: def.id,
+        levelName: def.name,
+        player: {
+          x: def.spawn.x,
+          y: def.spawn.y,
+          r: this.config.PLAYER.radius,
+        },
+        emitter: { ...def.emitter },
+        receiver: { ...def.receiver },
+        exit: { ...def.exit },
+        walls: def.walls.map((w) => ({ ...w })),
+        mirrors: def.mirrors.map((m) => ({ ...m })),
+        shards: def.shards.map((s) => ({ ...s, collected: false })),
+        hazards: def.hazards.map((h) => ({ ...h })),
+        beamSegments: [],
+        receiverActive: false,
+        nearbyMirrorId: null,
+        particles: [],
+      };
+      this._updateBeam();
+      this._emitHud();
+    }
+
+    startLoop() {
+      this.lastFrame = performance.now();
+      const tick = (now) => {
+        const dt = Math.min((now - this.lastFrame) / 1000, this.config.MAX_DT);
+        this.lastFrame = now;
+        this.update(dt);
+        this.renderer.render(this.world, this.time);
+        this.rafId = requestAnimationFrame(tick);
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+
+    update(dt) {
+      this.time += dt;
+
+      if (
+        this.input.wasPressed("KeyP") ||
+        this.input.wasPressed("Escape")
+      ) {
+        this.state.togglePause();
+      }
+
+      if (
+        this.state.mode === Kaleido.STATES.PLAYING &&
+        this.input.wasPressed("KeyR")
+      ) {
+        this.restartCurrentLevel();
+        this.input.endFrame();
+        return;
+      }
+
+      if (this.state.mode !== Kaleido.STATES.PLAYING) {
+        this.input.endFrame();
+        return;
+      }
+
+      this.state.elapsedTime += dt;
+      this._updatePlayer(dt);
+      this._updateMirrors(dt);
+      this._updateHazards(dt);
+      this._updateShards();
+      this._updateBeam();
+      this._updateParticles(dt);
+
+      // Check exit gate once receiver is active
+      if (
+        this.world.receiverActive &&
+        this.collision.circleOverlap(
+          this.world.player.x,
+          this.world.player.y,
+          this.world.player.r,
+          this.world.exit.x,
+          this.world.exit.y,
+          this.world.exit.r - 4
+        )
+      ) {
+        const collected = this.world.shards.filter((s) => s.collected).length;
+        this.state.totalShardsCollected += collected;
+        if (this.state.levelIndex + 1 >= Kaleido.LEVELS.length) {
+          this.state.setMode(Kaleido.STATES.VICTORY);
+        } else {
+          this.state.setMode(Kaleido.STATES.LEVEL_COMPLETE);
+        }
+      }
+
+      this._emitHud();
+      this.input.endFrame();
+    }
+
+    _updatePlayer(dt) {
+      const move = this.input.getMoveVector();
+      const p = this.world.player;
+      p.x += move.x * this.config.PLAYER.speed * dt;
+      p.y += move.y * this.config.PLAYER.speed * dt;
+
+      // Resolve wall collisions
+      for (const wall of this.world.walls) {
+        this.collision.resolveCircleRect(p, wall);
+      }
+
+      // Resolve mirror pedestal collisions
+      for (const mirror of this.world.mirrors) {
+        this.collision.resolveCircleCircle(p, {
+          x: mirror.x,
+          y: mirror.y,
+          r: this.config.MIRROR.radius,
+        });
+      }
+    }
+
+    _updateMirrors(dt) {
+      const p = this.world.player;
+      let nearest = null;
+      let bestDist = this.config.PLAYER.interactRadius;
+
+      for (const m of this.world.mirrors) {
+        const d = Math.hypot(m.x - p.x, m.y - p.y);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = m;
+        }
+      }
+
+      this.world.nearbyMirrorId = nearest ? nearest.id : null;
+      if (!nearest || !nearest.rotatable) return;
+
+      const rotSpeed = this.config.MIRROR.rotateSpeed;
+      if (this.input.isDown("KeyQ")) {
+        nearest.angle -= rotSpeed * dt;
+      }
+      if (this.input.isDown("KeyE")) {
+        nearest.angle += rotSpeed * dt;
+      }
+    }
+
+    _updateHazards() {
+      const p = this.world.player;
+      for (const h of this.world.hazards) {
+        const t = (Math.sin(this.time * h.speed * Math.PI + h.phase) + 1) / 2;
+        h.x = h.ax + (h.bx - h.ax) * t;
+        h.y = h.ay + (h.by - h.ay) * t;
+
+        if (this.collision.circleOverlap(p.x, p.y, p.r, h.x, h.y, h.r - 2)) {
+          this._spawnBurst(p.x, p.y, this.config.COLORS.hazard, 14);
+          this.state.setMode(Kaleido.STATES.GAME_OVER);
+        }
+      }
+    }
+
+    _updateShards() {
+      const p = this.world.player;
+      for (const s of this.world.shards) {
+        if (s.collected) continue;
+        if (this.collision.circleOverlap(p.x, p.y, p.r, s.x, s.y, 12)) {
+          s.collected = true;
+          this._spawnBurst(s.x, s.y, this.config.COLORS.shard, 10);
+        }
+      }
+    }
+
+    _updateBeam() {
+      const segments = [];
+      let ox = this.world.emitter.x;
+      let oy = this.world.emitter.y;
+      let dx = Math.cos(this.world.emitter.angle);
+      let dy = Math.sin(this.world.emitter.angle);
+      let receiverActive = false;
+
+      const half = this.config.MIRROR.halfLength;
+      const maxLen = this.config.MAX_BEAM_LENGTH;
+
+      for (let bounce = 0; bounce < this.config.MAX_BEAM_BOUNCES; bounce++) {
+        let closest = {
+          t: maxLen,
+          x: ox + dx * maxLen,
+          y: oy + dy * maxLen,
+          type: "none",
+          ref: null,
+        };
+
+        // Check walls
+        for (const w of this.world.walls) {
+          const hit = this.collision.rayRect(ox, oy, dx, dy, w);
+          if (hit && hit.t < closest.t) {
+            closest = { ...hit, type: "wall", ref: w };
+          }
+        }
+
+        // Check receiver crystal
+        const rHit = this.collision.rayCircle(
+          ox,
+          oy,
+          dx,
+          dy,
+          this.world.receiver.x,
+          this.world.receiver.y,
+          this.world.receiver.r
+        );
+        if (rHit && rHit.t < closest.t) {
+          closest = { ...rHit, type: "receiver", ref: this.world.receiver };
+        }
+
+        // Check mirrors
+        for (const m of this.world.mirrors) {
+          const mx = Math.cos(m.angle) * half;
+          const my = Math.sin(m.angle) * half;
+          const hit = this.collision.raySegment(
+            ox,
+            oy,
+            dx,
+            dy,
+            m.x - mx,
+            m.y - my,
+            m.x + mx,
+            m.y + my
+          );
+          if (hit && hit.t < closest.t) {
+            closest = { ...hit, type: "mirror", ref: m };
+          }
+        }
+
+        segments.push({ x1: ox, y1: oy, x2: closest.x, y2: closest.y });
+
+        if (closest.type === "receiver") {
+          receiverActive = true;
+          break;
+        }
+        if (closest.type !== "mirror") {
+          break;
+        }
+
+        // Reflect ray off mirror normal
+        const m = closest.ref;
+        let nx = -Math.sin(m.angle);
+        let ny = Math.cos(m.angle);
+        const dot = dx * nx + dy * ny;
+        if (dot > 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        const rDot = dx * nx + dy * ny;
+        dx = dx - 2 * rDot * nx;
+        dy = dy - 2 * rDot * ny;
+        const len = Math.hypot(dx, dy) || 1;
+        dx /= len;
+        dy /= len;
+        ox = closest.x + dx * 1.5;
+        oy = closest.y + dy * 1.5;
+      }
+
+      this.world.beamSegments = segments;
+      this.world.receiverActive = receiverActive;
+    }
+
+    _spawnBurst(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const speed = 50 + Math.random() * 120;
+        const maxLife = 0.35 + Math.random() * 0.25;
+        this.world.particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed,
+          size: 2 + Math.random() * 3,
+          color,
+          life: maxLife,
+          maxLife,
+        });
+      }
+    }
+
+    _updateParticles(dt) {
+      const list = this.world.particles;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const p = list[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          list.splice(i, 1);
+        }
+      }
+    }
+
+    _emitHud() {
+      if (!this.hudCallbacks.onUpdate || !this.world) return;
+      const collected = this.world.shards.filter((s) => s.collected).length;
+      this.hudCallbacks.onUpdate({
+        levelId: this.world.levelId,
+        levelName: this.world.levelName,
+        shardsCollected: collected,
+        shardsTotal: this.world.shards.length,
+        receiverActive: this.world.receiverActive,
+      });
+    }
+
+    startNewGame() {
+      this.state.startNewGame();
+      this.loadLevel(this.state.levelIndex);
+    }
+
+    restartCurrentLevel() {
+      this.state.restartLevel();
+      this.loadLevel(this.state.levelIndex);
+    }
+
+    nextLevel() {
+      this.state.advanceLevel();
+      if (this.state.mode === Kaleido.STATES.PLAYING) {
+        this.loadLevel(this.state.levelIndex);
+      }
+    }
+  }
+
+  Kaleido.Game = Game;
+})(window);
