@@ -147,6 +147,8 @@
       ) {
         const collected = this.world.shards.filter((s) => s.collected).length;
         this.state.totalShardsCollected += collected;
+        this.state.markLevelCompleted(this.state.levelIndex);
+        if (this.sound) this.sound.playVictory();
         if (this.state.levelIndex + 1 >= Kaleido.LEVELS.length) {
           this.state.setMode(Kaleido.STATES.VICTORY);
         } else {
