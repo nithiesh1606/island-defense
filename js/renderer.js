@@ -67,7 +67,14 @@
       this._drawReceiver(ctx, world.receiver, world.receiverActive, time, COLORS);
 
       // 7. Mirrors
-      this._drawMirrors(ctx, world.mirrors, world.nearbyMirrorId, COLORS);
+      this._drawMirrors(
+        ctx,
+        world.mirrors,
+        world.nearbyMirrorId,
+        world.selectedMirrorId,
+        time,
+        COLORS
+      );
 
       // 8. Hazards
       this._drawHazards(ctx, world.hazards, time, COLORS);
@@ -558,20 +565,42 @@
       ctx.restore();
     }
 
-    _drawMirrors(ctx, mirrors, nearbyId, COLORS) {
+    _drawMirrors(ctx, mirrors, nearbyId, selectedId, time, COLORS) {
       const half = this.config.MIRROR.halfLength;
+      const baseR = this.config.MIRROR.radius;
+
       for (const m of mirrors) {
-        const highlighted = m.id === nearbyId;
+        const isSelected = m.id === selectedId;
+        const isNearby = m.id === nearbyId && !isSelected;
+
         ctx.save();
         ctx.translate(m.x, m.y);
 
+        // Selected rotating selection halo
+        if (isSelected) {
+          ctx.save();
+          ctx.rotate(time * 1.4);
+          ctx.strokeStyle = COLORS.beamGlow;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 6]);
+          ctx.shadowColor = COLORS.beamGlow;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(0, 0, baseR + 10, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
         // Pedestal ring
-        ctx.strokeStyle = highlighted
+        ctx.strokeStyle = isSelected
           ? COLORS.beamCore
-          : "rgba(245, 201, 106, 0.3)";
-        ctx.lineWidth = highlighted ? 2.5 : 1.5;
+          : isNearby
+            ? COLORS.playerBody
+            : "rgba(245, 201, 106, 0.35)";
+        ctx.lineWidth = isSelected ? 2.6 : isNearby ? 2.2 : 1.5;
         ctx.beginPath();
-        ctx.arc(0, 0, this.config.MIRROR.radius, 0, Math.PI * 2);
+        ctx.arc(0, 0, baseR, 0, Math.PI * 2);
         ctx.stroke();
 
         // Mirror blade
@@ -581,16 +610,36 @@
 
         ctx.fillStyle = COLORS.mirrorGlass;
         ctx.shadowColor = COLORS.mirrorGlass;
-        ctx.shadowBlur = highlighted ? 14 : 6;
+        ctx.shadowBlur = isSelected ? 18 : isNearby ? 12 : 6;
         ctx.fillRect(-half + 3, -3, half * 2 - 6, 6);
         ctx.restore();
 
-        if (highlighted) {
+        // Interaction prompts
+        if (isSelected || isNearby) {
+          const text = isSelected
+            ? "Q/E or Wheel: Rotate • Drag / Shift+Move"
+            : "Space / Click: Select • Q/E: Rotate";
           ctx.save();
-          ctx.font = "600 12px Segoe UI, sans-serif";
+          ctx.font = "600 11.5px Segoe UI, sans-serif";
+          const metrics = ctx.measureText(text);
+          const padX = 8;
+          const boxW = metrics.width + padX * 2;
+          const boxH = 22;
+          const bx = m.x - boxW / 2;
+          const by = m.y - baseR - 36;
+
+          ctx.fillStyle = "rgba(11, 15, 27, 0.86)";
+          ctx.strokeStyle = isSelected ? COLORS.beamGlow : "rgba(245, 201, 106, 0.6)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, boxW, boxH, 6);
+          ctx.fill();
+          ctx.stroke();
+
           ctx.textAlign = "center";
-          ctx.fillStyle = COLORS.beamCore;
-          ctx.fillText("Q / E", m.x, m.y - 32);
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = isSelected ? COLORS.beamCore : COLORS.playerBody;
+          ctx.fillText(text, m.x, by + boxH / 2);
           ctx.restore();
         }
       }

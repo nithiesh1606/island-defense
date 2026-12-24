@@ -11,6 +11,9 @@
         x: config.VIRTUAL_WIDTH / 2,
         y: config.VIRTUAL_HEIGHT / 2,
         down: false,
+        justPressed: false,
+        justReleased: false,
+        wheelDelta: 0,
       };
 
       this._onKeyDown = this._onKeyDown.bind(this);
@@ -19,6 +22,7 @@
       this._onPointerMove = this._onPointerMove.bind(this);
       this._onPointerDown = this._onPointerDown.bind(this);
       this._onPointerUp = this._onPointerUp.bind(this);
+      this._onWheel = this._onWheel.bind(this);
 
       window.addEventListener("keydown", this._onKeyDown, { passive: false });
       window.addEventListener("keyup", this._onKeyUp);
@@ -26,6 +30,7 @@
       canvas.addEventListener("pointermove", this._onPointerMove);
       canvas.addEventListener("pointerdown", this._onPointerDown);
       window.addEventListener("pointerup", this._onPointerUp);
+      canvas.addEventListener("wheel", this._onWheel, { passive: false });
     }
 
     _onKeyDown(e) {
@@ -72,11 +77,22 @@
 
     _onPointerDown(e) {
       this._updatePointer(e);
+      if (!this.pointer.down) {
+        this.pointer.justPressed = true;
+      }
       this.pointer.down = true;
     }
 
     _onPointerUp() {
+      if (this.pointer.down) {
+        this.pointer.justReleased = true;
+      }
       this.pointer.down = false;
+    }
+
+    _onWheel(e) {
+      e.preventDefault();
+      this.pointer.wheelDelta += Math.sign(e.deltaY);
     }
 
     isDown(code) {
@@ -104,6 +120,9 @@
 
     endFrame() {
       this.keysPressed.clear();
+      this.pointer.justPressed = false;
+      this.pointer.justReleased = false;
+      this.pointer.wheelDelta = 0;
     }
 
     destroy() {
@@ -113,6 +132,7 @@
       this.canvas.removeEventListener("pointermove", this._onPointerMove);
       this.canvas.removeEventListener("pointerdown", this._onPointerDown);
       window.removeEventListener("pointerup", this._onPointerUp);
+      this.canvas.removeEventListener("wheel", this._onWheel);
     }
   }
 

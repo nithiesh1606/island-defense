@@ -49,6 +49,8 @@
         beamSegments: [],
         receiverActive: false,
         nearbyMirrorId: null,
+        selectedMirrorId: null,
+        draggingMirrorId: null,
         particles: [],
       };
       this._updateBeam();
@@ -125,7 +127,8 @@
     }
 
     _updatePlayer(dt) {
-      const move = this.input.getMoveVector();
+      const shiftHeld = this.input.isDown("ShiftLeft") || this.input.isDown("ShiftRight");
+      const move = shiftHeld && this.world.selectedMirrorId ? { x: 0, y: 0 } : this.input.getMoveVector();
       const p = this.world.player;
       const { speed, accel, decel } = this.config.PLAYER;
 
@@ -197,9 +200,12 @@
 
     _updateMirrors(dt) {
       const p = this.world.player;
+      const ptr = this.input.pointer;
+      const mirrorRadius = this.config.MIRROR.radius;
+
+      // 1. Find nearest mirror to player for proximity prompt
       let nearest = null;
       let bestDist = this.config.PLAYER.interactRadius;
-
       for (const m of this.world.mirrors) {
         const d = Math.hypot(m.x - p.x, m.y - p.y);
         if (d < bestDist) {
@@ -207,27 +213,104 @@
           nearest = m;
         }
       }
-
       this.world.nearbyMirrorId = nearest ? nearest.id : null;
+
+      // 2. Mouse click selection & drag start
+      if (ptr.justPressed) {
+        let clicked = null;
+        for (const m of this.world.mirrors) {
+          if (Math.hypot(m.x - ptr.x, m.y - ptr.y) <= mirrorRadius + 10) {
+            clicked = m;
+            break;
+          }
+        }
+        if (clicked) {
+          this.world.selectedMirrorId = clicked.id;
+          this.world.draggingMirrorId = clicked.id;
+        } else {
+          this.world.selectedMirrorId = null;
+          this.world.draggingMirrorId = null;
+        }
+      }
+
+      if (ptr.justReleased) {
+        this.world.draggingMirrorId = null;
+      }
+
+      // 3. Keyboard selection toggle (Space near a mirror)
+      if (this.input.wasPressed("Space")) {
+        if (this.world.selectedMirrorId) {
+          this.world.selectedMirrorId = null;
+        } else if (nearest) {
+          this.world.selectedMirrorId = nearest.id;
+        }
+      }
+
+      // Determine active target mirror (selected takes priority over nearby)
+      const activeMirror =
+        this.world.mirrors.find((m) => m.id === this.world.selectedMirrorId) ||
+        nearest ||
+        null;
+
       p.interactTarget = null;
-      if (!nearest || !nearest.rotatable) return;
+      if (!activeMirror || !activeMirror.rotatable) return;
 
+      let interacted = false;
+
+      // 4. Rotation via Q/E keys or mouse wheel
       const rotSpeed = this.config.MIRROR.rotateSpeed;
-      const rotatingLeft = this.input.isDown("KeyQ");
-      const rotatingRight = this.input.isDown("KeyE");
-
-      if (rotatingLeft) {
-        nearest.angle -= rotSpeed * dt;
+      if (this.input.isDown("KeyQ")) {
+        activeMirror.angle -= rotSpeed * dt;
+        interacted = true;
       }
-      if (rotatingRight) {
-        nearest.angle += rotSpeed * dt;
+      if (this.input.isDown("KeyE")) {
+        activeMirror.angle += rotSpeed * dt;
+        interacted = true;
+      }
+      if (ptr.wheelDelta !== 0 && this.world.selectedMirrorId) {
+        activeMirror.angle += ptr.wheelDelta * this.config.MIRROR.rotateStep;
+        interacted = true;
       }
 
-      if (rotatingLeft || rotatingRight) {
+      // 5. Repositioning via Mouse Drag
+      if (this.world.draggingMirrorId === activeMirror.id && ptr.down) {
+        activeMirror.x = ptr.x;
+        activeMirror.y = ptr.y;
+        this._constrainMirror(activeMirror);
+        interacted = true;
+      }
+
+      // 6. Repositioning via Shift + WASD/Arrows when selected
+      const shiftHeld = this.input.isDown("ShiftLeft") || this.input.isDown("ShiftRight");
+      if (shiftHeld && this.world.selectedMirrorId === activeMirror.id) {
+        const move = this.input.getMoveVector();
+        if (move.x !== 0 || move.y !== 0) {
+          activeMirror.x += move.x * 130 * dt;
+          activeMirror.y += move.y * 130 * dt;
+          this._constrainMirror(activeMirror);
+          interacted = true;
+        }
+      }
+
+      if (interacted) {
         p.animState = "interact";
-        p.interactTarget = { x: nearest.x, y: nearest.y };
-        p.facing = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+        p.interactTarget = { x: activeMirror.x, y: activeMirror.y };
+        p.facing = Math.atan2(activeMirror.y - p.y, activeMirror.x - p.x);
       }
+    }
+
+    _constrainMirror(mirror) {
+      const r = this.config.MIRROR.radius;
+      const circle = { x: mirror.x, y: mirror.y, r };
+      for (const wall of this.world.walls) {
+        this.collision.resolveCircleRect(circle, wall);
+      }
+      for (const other of this.world.mirrors) {
+        if (other.id === mirror.id) continue;
+        this.collision.resolveCircleCircle(circle, { x: other.x, y: other.y, r: r + 8 });
+      }
+      mirror.x = this.collision.clamp(circle.x, 36 + r, this.config.VIRTUAL_WIDTH - 36 - r);
+      mirror.y = this.collision.clamp(circle.y, 36 + r, this.config.VIRTUAL_HEIGHT - 36 - r);
     }
 
     _updateHazards() {
