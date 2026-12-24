@@ -45,6 +45,12 @@
         walls: def.walls.map((w) => ({ ...w })),
         mirrors: def.mirrors.map((m) => ({ ...m })),
         shards: def.shards.map((s) => ({ ...s, collected: false })),
+        unstableTiles: (def.unstableTiles || []).map((t) => ({
+          ...t,
+          state: "intact", // "intact" | "cracking" | "collapsed"
+          timer: 2.0,
+          chipTimer: 0,
+        })),
         collectors: (def.collectors || []).map((c) => ({
           ...c,
           x: c.cx,
@@ -114,6 +120,7 @@
 
       this.state.elapsedTime += dt;
       this._updatePlayer(dt);
+      this._updateUnstableTiles(dt);
       this._updateMirrors(dt);
       this._updateCollectors(dt);
       this._updateHazards(dt);
@@ -182,6 +189,15 @@
         this.collision.resolveCircleRect(p, wall);
       }
 
+      // Collapsed unstable floor tiles are permanently impassable
+      if (this.world.unstableTiles) {
+        for (const tile of this.world.unstableTiles) {
+          if (tile.state === "collapsed") {
+            this.collision.resolveCircleRect(p, tile);
+          }
+        }
+      }
+
       // Resolve mirror pedestal collisions
       for (const mirror of this.world.mirrors) {
         this.collision.resolveCircleCircle(p, {
@@ -216,6 +232,54 @@
       } else {
         p.animState = "idle";
         p.stepTimer = 0.05;
+      }
+    }
+
+    _updateUnstableTiles(dt) {
+      const tiles = this.world.unstableTiles;
+      if (!tiles) return;
+      const p = this.world.player;
+
+      for (const tile of tiles) {
+        if (tile.state === "collapsed") continue;
+
+        const inside =
+          p.x >= tile.x &&
+          p.x <= tile.x + tile.w &&
+          p.y >= tile.y &&
+          p.y <= tile.y + tile.h;
+
+        if (tile.state === "intact" && inside) {
+          tile.state = "cracking";
+          tile.timer = 2.0;
+          tile.chipTimer = 0.15;
+          this._spawnBurst(tile.x + tile.w / 2, tile.y + tile.h / 2, "#f5c96a", 5);
+        } else if (tile.state === "cracking") {
+          tile.timer -= dt;
+          tile.chipTimer -= dt;
+          if (tile.chipTimer <= 0 && tile.timer > 0) {
+            tile.chipTimer = tile.timer < 1.0 ? 0.12 : 0.25;
+            this.world.particles.push({
+              x: tile.x + Math.random() * tile.w,
+              y: tile.y + Math.random() * tile.h,
+              vx: (Math.random() - 0.5) * 40,
+              vy: (Math.random() - 0.5) * 40,
+              size: 2 + Math.random() * 2,
+              color: tile.timer < 1.0 ? "#ff5c77" : "#f5c96a",
+              life: 0.35,
+              maxLife: 0.35,
+            });
+          }
+
+          if (tile.timer <= 0) {
+            tile.timer = 0;
+            tile.state = "collapsed";
+            const cx = tile.x + tile.w / 2;
+            const cy = tile.y + tile.h / 2;
+            this._spawnBurst(cx, cy, "#d8b467", 14);
+            this._spawnBurst(cx, cy, "#ff5c77", 8);
+          }
+        }
       }
     }
 

@@ -50,6 +50,9 @@
       ctx.fillRect(0, 0, W, H);
       this._drawKaleidoBackdrop(ctx, W, H, time);
 
+      // 1b. Unstable floor tiles
+      this._drawUnstableTiles(ctx, world.unstableTiles, time, COLORS);
+
       // 2. Walls
       this._drawWalls(ctx, world.walls, COLORS);
 
@@ -419,6 +422,85 @@
       }
 
       ctx.restore();
+    }
+
+    _drawUnstableTiles(ctx, tiles, time, COLORS) {
+      if (!tiles || !tiles.length) return;
+
+      for (const tile of tiles) {
+        ctx.save();
+
+        if (tile.state === "collapsed") {
+          // Dark impassable void with jagged inner rim
+          ctx.fillStyle = "rgba(4, 5, 10, 0.94)";
+          ctx.fillRect(tile.x, tile.y, tile.w, tile.h);
+          ctx.strokeStyle = "rgba(255, 92, 119, 0.45)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(tile.x + 1, tile.y + 1, tile.w - 2, tile.h - 2);
+
+          ctx.strokeStyle = "rgba(216, 180, 103, 0.16)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(tile.x + 8, tile.y + 8);
+          ctx.lineTo(tile.x + tile.w - 8, tile.y + tile.h - 8);
+          ctx.moveTo(tile.x + tile.w - 8, tile.y + 8);
+          ctx.lineTo(tile.x + 8, tile.y + tile.h - 8);
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+
+        const isCracking = tile.state === "cracking";
+        const urgent = isCracking && tile.timer < 1.0;
+
+        // Subtle jitter during urgent final second
+        const jx = urgent ? Math.sin(time * 58) * 1.6 : 0;
+        const jy = urgent ? Math.cos(time * 52) * 1.6 : 0;
+        ctx.translate(jx, jy);
+
+        // Base glass-stone plate
+        ctx.fillStyle = urgent
+          ? `rgba(255, 92, 119, ${0.22 + 0.12 * Math.sin(time * 18)})`
+          : isCracking
+            ? "rgba(245, 201, 106, 0.22)"
+            : "rgba(216, 180, 103, 0.08)";
+        ctx.fillRect(tile.x, tile.y, tile.w, tile.h);
+
+        ctx.strokeStyle = urgent
+          ? COLORS.hazard
+          : isCracking
+            ? COLORS.playerBody
+            : "rgba(216, 180, 103, 0.42)";
+        ctx.lineWidth = isCracking ? 2 : 1.3;
+        ctx.strokeRect(tile.x + 0.5, tile.y + 0.5, tile.w - 1, tile.h - 1);
+
+        // Progressive crack lines
+        ctx.strokeStyle = urgent ? "#ffd1d9" : "rgba(245, 201, 106, 0.55)";
+        ctx.lineWidth = isCracking ? 1.5 : 1;
+        ctx.beginPath();
+        const cx = tile.x + tile.w / 2;
+        const cy = tile.y + tile.h / 2;
+        ctx.moveTo(tile.x + 12, tile.y + 10);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(tile.x + tile.w - 10, tile.y + tile.h - 14);
+        if (isCracking) {
+          ctx.moveTo(tile.x + tile.w - 12, tile.y + 12);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(tile.x + 14, tile.y + tile.h - 10);
+        }
+        ctx.stroke();
+
+        // Countdown label while cracking
+        if (isCracking) {
+          ctx.font = "700 12px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = urgent ? "#ffffff" : COLORS.beamCore;
+          ctx.fillText(`${Math.max(0, tile.timer).toFixed(1)}s`, cx, cy);
+        }
+
+        ctx.restore();
+      }
     }
 
     _drawWalls(ctx, walls, COLORS) {
