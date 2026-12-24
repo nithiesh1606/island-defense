@@ -632,12 +632,41 @@
     }
 
     _drawPlayer(ctx, player, nearbyMirrorId, time, COLORS) {
+      const isWalk = player.animState === "walk";
+      const isInteract = player.animState === "interact";
+
+      // Draw energy tether when actively rotating a mirror
+      if (isInteract && player.interactTarget) {
+        ctx.save();
+        ctx.strokeStyle = COLORS.beamGlow;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = COLORS.beamGlow;
+        ctx.shadowBlur = 12;
+        ctx.setLineDash([6, 5]);
+        ctx.lineDashOffset = -time * 40;
+        ctx.beginPath();
+        ctx.moveTo(player.x, player.y);
+        ctx.lineTo(player.interactTarget.x, player.interactTarget.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
       ctx.save();
       ctx.translate(player.x, player.y);
 
+      // Soft contact shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(0, player.r * 0.78, player.r * 0.78, player.r * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle dashed interact indicator when near a mirror
       if (nearbyMirrorId) {
-        ctx.strokeStyle = "rgba(255, 247, 204, 0.25)";
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = isInteract
+          ? "rgba(92, 230, 230, 0.7)"
+          : "rgba(255, 247, 204, 0.28)";
+        ctx.lineWidth = isInteract ? 2 : 1;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.arc(0, 0, player.r + 10 + Math.sin(time * 6) * 2, 0, Math.PI * 2);
@@ -645,18 +674,75 @@
         ctx.setLineDash([]);
       }
 
-      ctx.fillStyle = COLORS.playerBody;
-      ctx.shadowColor = COLORS.playerBody;
-      ctx.shadowBlur = 10;
+      // Animation bob & stride
+      const bob = isWalk
+        ? Math.sin(player.animTime * 16) * 1.8
+        : isInteract
+          ? Math.sin(time * 12) * 1.2
+          : Math.sin(time * 3.2) * 1.1;
+
+      const stride = isWalk ? Math.sin(player.animTime * 16) * 4.5 : 0;
+
+      ctx.translate(0, bob);
+      ctx.rotate(player.facing || 0);
+
+      // Alternating brass boots/feet
+      ctx.fillStyle = "#8a6d38";
       ctx.beginPath();
-      ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+      ctx.arc(-4 + stride, -9, 3.6, 0, Math.PI * 2);
+      ctx.arc(-4 - stride, 9, 3.6, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = COLORS.playerCore;
+      // Flowing indigo-teal cloak behind the player
+      const cloakWave = isWalk ? Math.sin(player.animTime * 16) * 2.5 : Math.sin(time * 3) * 1.2;
+      ctx.fillStyle = "#1f3c5c";
+      ctx.strokeStyle = "rgba(245, 201, 106, 0.65)";
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(0, 0, player.r * 0.45, 0, Math.PI * 2);
+      ctx.moveTo(4, -12);
+      ctx.quadraticCurveTo(-18, -11 + cloakWave, -19, 0);
+      ctx.quadraticCurveTo(-18, 11 + cloakWave, 4, 12);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+
+      // Articulated hands / heliostat tuning arms
+      const armReach = isInteract ? 19 + Math.sin(time * 18) * 1.5 : isWalk ? 13 : 11;
+      const armSwing = isWalk ? stride * 0.45 : 0;
+      ctx.fillStyle = COLORS.playerBody;
+      ctx.beginPath();
+      ctx.arc(armReach + armSwing, -9, 3.8, 0, Math.PI * 2);
+      ctx.arc(armReach - armSwing, 9, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main brass explorer torso/helm
+      ctx.fillStyle = COLORS.playerBody;
+      ctx.shadowColor = isInteract ? COLORS.beamGlow : COLORS.playerBody;
+      ctx.shadowBlur = isInteract ? 16 : 9;
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Glowing directional prism visor
+      ctx.fillStyle = isInteract ? "#fff7cc" : COLORS.playerCore;
+      ctx.beginPath();
+      ctx.ellipse(6.5, 0, 4.2, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Spinning core jewel on crown
+      ctx.save();
+      ctx.rotate(isInteract ? time * 7 : isWalk ? time * 3 : time * 1.2);
+      ctx.fillStyle = isInteract ? COLORS.beamGlow : "#0e1424";
+      ctx.beginPath();
+      ctx.moveTo(0, -4.5);
+      ctx.lineTo(4.5, 0);
+      ctx.lineTo(0, 4.5);
+      ctx.lineTo(-4.5, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
       ctx.restore();
     }
   }

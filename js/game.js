@@ -30,7 +30,14 @@
         player: {
           x: def.spawn.x,
           y: def.spawn.y,
+          vx: 0,
+          vy: 0,
           r: this.config.PLAYER.radius,
+          facing: 0,
+          animState: "idle", // "idle" | "walk" | "interact"
+          animTime: 0,
+          interactTarget: null,
+          stepTimer: 0,
         },
         emitter: { ...def.emitter },
         receiver: { ...def.receiver },
@@ -120,8 +127,31 @@
     _updatePlayer(dt) {
       const move = this.input.getMoveVector();
       const p = this.world.player;
-      p.x += move.x * this.config.PLAYER.speed * dt;
-      p.y += move.y * this.config.PLAYER.speed * dt;
+      const { speed, accel, decel } = this.config.PLAYER;
+
+      const targetVx = move.x * speed;
+      const targetVy = move.y * speed;
+      const moving = move.x !== 0 || move.y !== 0;
+
+      // Snappy exponential smoothing for responsive, precise movement
+      const rate = moving ? accel : decel;
+      const blend = 1 - Math.exp(-rate * dt);
+      p.vx += (targetVx - p.vx) * blend;
+      p.vy += (targetVy - p.vy) * blend;
+
+      if (!moving && Math.hypot(p.vx, p.vy) < 4) {
+        p.vx = 0;
+        p.vy = 0;
+      }
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+
+      // Smoothly update facing direction when moving
+      const curSpeed = Math.hypot(p.vx, p.vy);
+      if (moving) {
+        p.facing = Math.atan2(move.y, move.x);
+      }
 
       // Resolve wall collisions
       for (const wall of this.world.walls) {
@@ -135,6 +165,33 @@
           y: mirror.y,
           r: this.config.MIRROR.radius,
         });
+      }
+
+      // Clamp safely inside chamber bounds
+      p.x = this.collision.clamp(p.x, p.r + 36, this.config.VIRTUAL_WIDTH - p.r - 36);
+      p.y = this.collision.clamp(p.y, p.r + 36, this.config.VIRTUAL_HEIGHT - p.r - 36);
+
+      // Animation state machine
+      p.animTime += dt;
+      if (curSpeed > 18) {
+        p.animState = "walk";
+        p.stepTimer -= dt;
+        if (p.stepTimer <= 0) {
+          p.stepTimer = 0.22;
+          this.world.particles.push({
+            x: p.x - Math.cos(p.facing) * 10 + (Math.random() - 0.5) * 6,
+            y: p.y - Math.sin(p.facing) * 10 + (Math.random() - 0.5) * 6,
+            vx: -p.vx * 0.12,
+            vy: -p.vy * 0.12,
+            size: 2.2,
+            color: "rgba(245, 201, 106, 0.55)",
+            life: 0.28,
+            maxLife: 0.28,
+          });
+        }
+      } else {
+        p.animState = "idle";
+        p.stepTimer = 0.05;
       }
     }
 
@@ -152,14 +209,24 @@
       }
 
       this.world.nearbyMirrorId = nearest ? nearest.id : null;
+      p.interactTarget = null;
       if (!nearest || !nearest.rotatable) return;
 
       const rotSpeed = this.config.MIRROR.rotateSpeed;
-      if (this.input.isDown("KeyQ")) {
+      const rotatingLeft = this.input.isDown("KeyQ");
+      const rotatingRight = this.input.isDown("KeyE");
+
+      if (rotatingLeft) {
         nearest.angle -= rotSpeed * dt;
       }
-      if (this.input.isDown("KeyE")) {
+      if (rotatingRight) {
         nearest.angle += rotSpeed * dt;
+      }
+
+      if (rotatingLeft || rotatingRight) {
+        p.animState = "interact";
+        p.interactTarget = { x: nearest.x, y: nearest.y };
+        p.facing = Math.atan2(nearest.y - p.y, nearest.x - p.x);
       }
     }
 

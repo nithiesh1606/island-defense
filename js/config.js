@@ -10,7 +10,9 @@
 
     PLAYER: {
       radius: 16,
-      speed: 220,
+      speed: 235,
+      accel: 18,
+      decel: 22,
       interactRadius: 68,
     },
 
