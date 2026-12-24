@@ -59,8 +59,8 @@
       // 4. Shards
       this._drawShards(ctx, world.shards, time, COLORS);
 
-      // 5. Light beam path
-      this._drawBeam(ctx, world.beamSegments, world.receiverActive, COLORS);
+      // 5. Light beam path & intersection flares
+      this._drawBeam(ctx, world.beamSegments, world.beamHits, world.receiverActive, time, COLORS);
 
       // 6. Emitter & Receiver
       this._drawEmitter(ctx, world.emitter, time, COLORS);
@@ -483,7 +483,7 @@
       ctx.restore();
     }
 
-    _drawBeam(ctx, segments, active, COLORS) {
+    _drawBeam(ctx, segments, hits, active, time, COLORS) {
       if (!segments.length) return;
       ctx.save();
       ctx.lineCap = "round";
@@ -491,6 +491,15 @@
       for (const seg of segments) {
         const segColor = seg.color || COLORS.beamGlow;
         const alpha = typeof seg.intensity === "number" ? Math.max(0.35, seg.intensity) : 1;
+
+        // Wide ambient light halo
+        ctx.globalAlpha = alpha * (active ? 0.34 : 0.2);
+        ctx.strokeStyle = segColor;
+        ctx.lineWidth = active ? 20 : 14;
+        ctx.beginPath();
+        ctx.moveTo(seg.x1, seg.y1);
+        ctx.lineTo(seg.x2, seg.y2);
+        ctx.stroke();
 
         // Outer glow pass per segment (reflects shard tint & reflectivity)
         ctx.globalAlpha = alpha * (active ? 0.95 : 0.72);
@@ -512,7 +521,43 @@
         ctx.moveTo(seg.x1, seg.y1);
         ctx.lineTo(seg.x2, seg.y2);
         ctx.stroke();
+
+        // Traveling directional photon pulses
+        const dx = seg.x2 - seg.x1;
+        const dy = seg.y2 - seg.y1;
+        const len = Math.hypot(dx, dy);
+        if (len > 24) {
+          const count = Math.max(1, Math.min(4, Math.floor(len / 130)));
+          ctx.fillStyle = "#ffffff";
+          for (let i = 0; i < count; i++) {
+            const t = ((time * 0.65 + i / count) % 1 + 1) % 1;
+            const px = seg.x1 + dx * t;
+            const py = seg.y1 + dy * t;
+            ctx.globalAlpha = alpha * Math.sin(t * Math.PI) * 0.85;
+            ctx.beginPath();
+            ctx.arc(px, py, active ? 3.2 : 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
+
+      // Intersection flares at reflections, walls, and receiver
+      if (hits && hits.length) {
+        for (const h of hits) {
+          const r = h.type === "receiver" ? 18 : h.type === "mirror" ? 12 : 9;
+          const pulse = 1 + Math.sin(time * 9 + h.x) * 0.18;
+          const grad = ctx.createRadialGradient(h.x, h.y, 1, h.x, h.y, r * pulse);
+          grad.addColorStop(0, "#ffffff");
+          grad.addColorStop(0.4, h.color);
+          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.globalAlpha = h.intensity || 1;
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, r * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       ctx.restore();
     }
 

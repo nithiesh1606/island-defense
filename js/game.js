@@ -47,6 +47,7 @@
         shards: def.shards.map((s) => ({ ...s, collected: false })),
         hazards: def.hazards.map((h) => ({ ...h })),
         beamSegments: [],
+        beamHits: [],
         receiverActive: false,
         nearbyMirrorId: null,
         selectedMirrorId: null,
@@ -351,6 +352,7 @@
 
     _updateBeam() {
       const segments = [];
+      const hits = [];
       let ox = this.world.emitter.x;
       let oy = this.world.emitter.y;
       let dx = Math.cos(this.world.emitter.angle);
@@ -421,6 +423,16 @@
           intensity,
         });
 
+        if (closest.type !== "none") {
+          hits.push({
+            x: closest.x,
+            y: closest.y,
+            color: closest.type === "receiver" ? this.config.COLORS.crystalActive : beamColor,
+            type: closest.type,
+            intensity,
+          });
+        }
+
         if (closest.type === "receiver") {
           receiverActive = true;
           break;
@@ -454,6 +466,7 @@
       }
 
       this.world.beamSegments = segments;
+      this.world.beamHits = hits;
       this.world.receiverActive = receiverActive;
     }
 
