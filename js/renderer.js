@@ -488,28 +488,31 @@
       ctx.save();
       ctx.lineCap = "round";
 
-      // Outer glow pass
-      ctx.strokeStyle = active ? COLORS.beamGlow : "rgba(92, 230, 230, 0.55)";
-      ctx.lineWidth = active ? 9 : 6;
-      ctx.shadowColor = COLORS.beamGlow;
-      ctx.shadowBlur = active ? 20 : 12;
-      ctx.beginPath();
       for (const seg of segments) {
-        ctx.moveTo(seg.x1, seg.y1);
-        ctx.lineTo(seg.x2, seg.y2);
-      }
-      ctx.stroke();
+        const segColor = seg.color || COLORS.beamGlow;
+        const alpha = typeof seg.intensity === "number" ? Math.max(0.35, seg.intensity) : 1;
 
-      // Inner bright core
-      ctx.strokeStyle = COLORS.beamCore;
-      ctx.lineWidth = active ? 3 : 2;
-      ctx.shadowBlur = 0;
-      ctx.beginPath();
-      for (const seg of segments) {
+        // Outer glow pass per segment (reflects shard tint & reflectivity)
+        ctx.globalAlpha = alpha * (active ? 0.95 : 0.72);
+        ctx.strokeStyle = segColor;
+        ctx.lineWidth = active ? 9 : 6;
+        ctx.shadowColor = segColor;
+        ctx.shadowBlur = active ? 20 : 12;
+        ctx.beginPath();
         ctx.moveTo(seg.x1, seg.y1);
         ctx.lineTo(seg.x2, seg.y2);
+        ctx.stroke();
+
+        // Inner bright core
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = COLORS.beamCore;
+        ctx.lineWidth = active ? 3 : 2;
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.moveTo(seg.x1, seg.y1);
+        ctx.lineTo(seg.x2, seg.y2);
+        ctx.stroke();
       }
-      ctx.stroke();
       ctx.restore();
     }
 
@@ -603,13 +606,28 @@
         ctx.arc(0, 0, baseR, 0, Math.PI * 2);
         ctx.stroke();
 
+        // Show angular rotation-limit arc when a symmetry shard is selected
+        if (
+          isSelected &&
+          m.isSymmetryShard &&
+          typeof m.minAngle === "number" &&
+          typeof m.maxAngle === "number"
+        ) {
+          ctx.strokeStyle = "rgba(245, 201, 106, 0.48)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, baseR + 18, m.minAngle, m.maxAngle);
+          ctx.stroke();
+        }
+
         // Mirror blade
         ctx.rotate(m.angle);
         ctx.fillStyle = COLORS.mirrorFrame;
         ctx.fillRect(-half, -6, half * 2, 12);
 
-        ctx.fillStyle = COLORS.mirrorGlass;
-        ctx.shadowColor = COLORS.mirrorGlass;
+        const glassColor = m.tint || COLORS.mirrorGlass;
+        ctx.fillStyle = glassColor;
+        ctx.shadowColor = glassColor;
         ctx.shadowBlur = isSelected ? 18 : isNearby ? 12 : 6;
         ctx.fillRect(-half + 3, -3, half * 2 - 6, 6);
         ctx.restore();

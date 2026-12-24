@@ -257,7 +257,7 @@
 
       let interacted = false;
 
-      // 4. Rotation via Q/E keys or mouse wheel
+      // 4. Rotation via Q/E keys or mouse wheel (clamped to rotation limits)
       const rotSpeed = this.config.MIRROR.rotateSpeed;
       if (this.input.isDown("KeyQ")) {
         activeMirror.angle -= rotSpeed * dt;
@@ -270,6 +270,17 @@
       if (ptr.wheelDelta !== 0 && this.world.selectedMirrorId) {
         activeMirror.angle += ptr.wheelDelta * this.config.MIRROR.rotateStep;
         interacted = true;
+      }
+
+      if (
+        typeof activeMirror.minAngle === "number" &&
+        typeof activeMirror.maxAngle === "number"
+      ) {
+        activeMirror.angle = this.collision.clamp(
+          activeMirror.angle,
+          activeMirror.minAngle,
+          activeMirror.maxAngle
+        );
       }
 
       // 5. Repositioning via Mouse Drag
@@ -345,6 +356,8 @@
       let dx = Math.cos(this.world.emitter.angle);
       let dy = Math.sin(this.world.emitter.angle);
       let receiverActive = false;
+      let beamColor = this.config.COLORS.beamGlow;
+      let intensity = 1.0;
 
       const half = this.config.MIRROR.halfLength;
       const maxLen = this.config.MAX_BEAM_LENGTH;
@@ -380,7 +393,7 @@
           closest = { ...rHit, type: "receiver", ref: this.world.receiver };
         }
 
-        // Check mirrors
+        // Check mirrors & symmetry shards
         for (const m of this.world.mirrors) {
           const mx = Math.cos(m.angle) * half;
           const my = Math.sin(m.angle) * half;
@@ -399,7 +412,14 @@
           }
         }
 
-        segments.push({ x1: ox, y1: oy, x2: closest.x, y2: closest.y });
+        segments.push({
+          x1: ox,
+          y1: oy,
+          x2: closest.x,
+          y2: closest.y,
+          color: beamColor,
+          intensity,
+        });
 
         if (closest.type === "receiver") {
           receiverActive = true;
@@ -409,8 +429,13 @@
           break;
         }
 
-        // Reflect ray off mirror normal
+        // Reflect ray off mirror/shard normal & apply optical properties
         const m = closest.ref;
+        intensity *= typeof m.reflectivity === "number" ? m.reflectivity : 0.96;
+        if (m.tint) {
+          beamColor = m.tint;
+        }
+
         let nx = -Math.sin(m.angle);
         let ny = Math.cos(m.angle);
         const dot = dx * nx + dy * ny;
