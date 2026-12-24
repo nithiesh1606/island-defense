@@ -594,26 +594,63 @@
         ctx.save();
         ctx.translate(c.x, c.y);
 
-        // Charge progress arc
-        if (c.charge > 0.02) {
-          ctx.strokeStyle = c.illuminated ? COLORS.beamCore : COLORS.beamGlow;
-          ctx.lineWidth = 3;
-          ctx.shadowColor = COLORS.beamGlow;
-          ctx.shadowBlur = 12;
+        // Ambient brightness halo scaling with continuous illumination
+        if (c.charge > 0.02 || c.illuminated) {
+          const haloR = c.r * (1.8 + c.charge * 1.1) + Math.sin(time * 8) * 3;
+          const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, haloR);
+          if (c.sustained) {
+            halo.addColorStop(0, "rgba(255, 247, 204, 0.55)");
+            halo.addColorStop(0.45, "rgba(92, 230, 230, 0.32)");
+          } else {
+            halo.addColorStop(0, "rgba(245, 201, 106, 0.42)");
+            halo.addColorStop(0.5, "rgba(92, 230, 230, 0.16)");
+          }
+          halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(0, 0, c.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * c.charge);
+          ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Charge / continuous hold-timer progress ring
+        if (c.charge > 0.01) {
+          ctx.strokeStyle = c.sustained
+            ? COLORS.beamCore
+            : c.illuminated
+              ? COLORS.playerBody
+              : "rgba(92, 230, 230, 0.55)";
+          ctx.lineWidth = c.sustained ? 3.6 : 3;
+          ctx.shadowColor = c.sustained ? COLORS.beamCore : COLORS.beamGlow;
+          ctx.shadowBlur = c.sustained ? 16 : 10;
+          ctx.beginPath();
+          ctx.arc(0, 0, c.r + 7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * c.charge);
           ctx.stroke();
           ctx.shadowBlur = 0;
         }
 
+        // Continuity-broken brief warning ring
+        if (c.breakTimer > 0 && !c.illuminated) {
+          ctx.strokeStyle = `rgba(255, 92, 119, ${c.breakTimer})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, c.r + 10, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
         // Outer rotating brass bezel
         ctx.save();
-        ctx.rotate(time * (c.illuminated ? 2.6 : 0.9) * (c.dir || 1));
-        ctx.strokeStyle = c.illuminated ? COLORS.beamGlow : COLORS.wallStroke;
-        ctx.fillStyle = c.illuminated
-          ? "rgba(92, 230, 230, 0.26)"
-          : "rgba(22, 30, 52, 0.78)";
-        ctx.lineWidth = 1.8;
+        ctx.rotate(time * (c.sustained ? 3.4 : c.illuminated ? 2.4 : 0.9) * (c.dir || 1));
+        ctx.strokeStyle = c.sustained
+          ? COLORS.beamCore
+          : c.illuminated
+            ? COLORS.beamGlow
+            : COLORS.wallStroke;
+        ctx.fillStyle = c.sustained
+          ? "rgba(255, 247, 204, 0.3)"
+          : c.illuminated
+            ? "rgba(92, 230, 230, 0.24)"
+            : "rgba(22, 30, 52, 0.78)";
+        ctx.lineWidth = c.sustained ? 2.4 : 1.8;
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const a = (i * Math.PI) / 3;
@@ -628,15 +665,38 @@
         ctx.restore();
 
         // Inner pulsing lens core
-        const coreR = 5.5 + (c.illuminated ? Math.sin(time * 12) * 1.4 : 0);
-        ctx.fillStyle = c.illuminated ? "#fff7cc" : "rgba(92, 230, 230, 0.45)";
-        if (c.illuminated) {
-          ctx.shadowColor = COLORS.beamGlow;
-          ctx.shadowBlur = 16;
+        const coreR = 5.5 + (c.sustained ? 1.8 : 0) + (c.illuminated ? Math.sin(time * 12) * 1.4 : 0);
+        ctx.fillStyle = c.sustained
+          ? "#ffffff"
+          : c.illuminated
+            ? "#fff7cc"
+            : "rgba(92, 230, 230, 0.45)";
+        if (c.illuminated || c.sustained) {
+          ctx.shadowColor = c.sustained ? COLORS.beamCore : COLORS.beamGlow;
+          ctx.shadowBlur = c.sustained ? 20 : 14;
         }
         ctx.beginPath();
         ctx.arc(0, 0, coreR, 0, Math.PI * 2);
         ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Crisp floating illumination timer / status indicator
+        if (c.illuminated || c.sustained || c.breakTimer > 0) {
+          const label = c.sustained
+            ? "LIT"
+            : c.breakTimer > 0 && !c.illuminated
+              ? "LOST"
+              : `${c.holdTime.toFixed(1)}s`;
+          ctx.font = "700 10.5px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillStyle = c.sustained
+            ? COLORS.beamCore
+            : c.breakTimer > 0 && !c.illuminated
+              ? COLORS.hazard
+              : COLORS.playerBody;
+          ctx.fillText(label, 0, c.r + 12);
+        }
 
         ctx.restore();
       }

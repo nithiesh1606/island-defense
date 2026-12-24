@@ -6,6 +6,7 @@
   const hudLevel = document.getElementById("hudLevel");
   const hudLevelName = document.getElementById("hudLevelName");
   const hudShards = document.getElementById("hudShards");
+  const hudCollectors = document.getElementById("hudCollectors");
   const hudBeam = document.getElementById("hudBeam");
 
   const overlays = {
@@ -46,6 +47,13 @@
       hudLevel.textContent = `Level ${info.levelId}`;
       hudLevelName.textContent = info.levelName;
       hudShards.textContent = `Shards ${info.shardsCollected}/${info.shardsTotal}`;
+      if (hudCollectors) {
+        hudCollectors.textContent = `Lit ${info.collectorsLit}/${info.collectorsTotal}`;
+        hudCollectors.classList.toggle(
+          "active",
+          info.collectorsTotal > 0 && info.collectorsLit === info.collectorsTotal
+        );
+      }
       hudBeam.textContent = info.receiverActive ? "Beam: Aligned" : "Beam: Dim";
       hudBeam.classList.toggle("active", info.receiverActive);
       levelCompleteStats.textContent = `Shards collected: ${info.shardsCollected}/${info.shardsTotal}`;

@@ -51,7 +51,13 @@
           y: c.cy,
           t: c.phase || 0,
           illuminated: false,
+          wasIlluminated: false,
           charge: 0,
+          holdTime: 0,
+          requiredHold: c.requiredHold || 1.6,
+          sustained: false,
+          breakTimer: 0,
+          totalLitTime: 0,
         })),
         hazards: def.hazards.map((h) => ({ ...h })),
         beamSegments: [],
@@ -350,12 +356,27 @@
         c.x = this.collision.clamp(c.x, 36 + c.r, this.config.VIRTUAL_WIDTH - 36 - c.r);
         c.y = this.collision.clamp(c.y, 36 + c.r, this.config.VIRTUAL_HEIGHT - 36 - c.r);
 
-        // Smooth illumination charge / decay
-        if (c.illuminated) {
-          c.charge = Math.min(1, c.charge + dt * 1.4);
-        } else {
-          c.charge = Math.max(0, c.charge - dt * 0.45);
+        // Continuous illumination timer & brightness charge tracking
+        if (c.breakTimer > 0) {
+          c.breakTimer = Math.max(0, c.breakTimer - dt);
         }
+
+        if (c.illuminated) {
+          c.holdTime += dt;
+          c.totalLitTime += dt;
+          c.charge = Math.min(1, c.holdTime / c.requiredHold);
+          if (c.holdTime >= c.requiredHold) {
+            c.sustained = true;
+          }
+        } else {
+          if (c.wasIlluminated && !c.sustained && c.holdTime > 0.12) {
+            c.breakTimer = 0.65; // brief indicator that continuity was broken
+          }
+          c.holdTime = 0;
+          c.sustained = false;
+          c.charge = Math.max(0, c.charge - dt * 0.55);
+        }
+        c.wasIlluminated = c.illuminated;
       }
     }
 
@@ -620,11 +641,15 @@
     _emitHud() {
       if (!this.hudCallbacks.onUpdate || !this.world) return;
       const collected = this.world.shards.filter((s) => s.collected).length;
+      const collectors = this.world.collectors || [];
+      const litCount = collectors.filter((c) => c.sustained).length;
       this.hudCallbacks.onUpdate({
         levelId: this.world.levelId,
         levelName: this.world.levelName,
         shardsCollected: collected,
         shardsTotal: this.world.shards.length,
+        collectorsLit: litCount,
+        collectorsTotal: collectors.length,
         receiverActive: this.world.receiverActive,
       });
     }
