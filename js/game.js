@@ -821,6 +821,21 @@
       const collected = this.world.shards.filter((s) => s.collected).length;
       const collectors = this.world.collectors || [];
       const litCount = collectors.filter((c) => c.sustained).length;
+      const selectedMirror = this.world.mirrors.find(
+        (m) => m.id === this.world.selectedMirrorId
+      );
+      const tileHazard =
+        this.world.unstableTiles &&
+        this.world.unstableTiles.some(
+          (t) => t.state === "warning" || t.state === "collapsing"
+        );
+      let hazardText = "";
+      if (this.world.stability < 35) {
+        hazardText = "⚠ Low Illumination Stability!";
+      } else if (tileHazard) {
+        hazardText = "⚠ Unstable Floor Collapsing!";
+      }
+
       this.hudCallbacks.onUpdate({
         levelId: this.world.levelId,
         levelName: this.world.levelName,
@@ -831,6 +846,11 @@
         receiverActive: this.world.receiverActive,
         dayProgress: this.world.dayProgress,
         stability: this.world.stability,
+        selectedShardId: selectedMirror ? selectedMirror.id : null,
+        selectedShardAngleDeg: selectedMirror
+          ? Math.round(((selectedMirror.angle * 180) / Math.PI + 360) % 360)
+          : null,
+        hazardText,
       });
     }
 

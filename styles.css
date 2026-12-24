@@ -130,6 +130,41 @@ body {
   background: #ff5c77;
 }
 
+.hud-bottom {
+  position: absolute;
+  bottom: 8px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  gap: 8px;
+}
+
+.hud-shard-info {
+  border-color: rgba(92, 230, 230, 0.42);
+  color: var(--accent-cyan);
+  font-size: 12px;
+}
+
+.hud-warning {
+  border-color: rgba(255, 92, 119, 0.72);
+  background: rgba(58, 12, 24, 0.86);
+  color: #ffd1d9;
+  font-size: 12px;
+  animation: warnPulse 1s ease-in-out infinite;
+}
+
+@keyframes warnPulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(255, 92, 119, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(255, 92, 119, 0.75);
+  }
+}
+
 .icon-btn {
   pointer-events: auto;
   width: 34px;

@@ -3,6 +3,7 @@
 
   const canvas = document.getElementById("gameCanvas");
   const hud = document.getElementById("hud");
+  const hudBottom = document.getElementById("hudBottom");
   const hudLevel = document.getElementById("hudLevel");
   const hudLevelName = document.getElementById("hudLevelName");
   const hudShards = document.getElementById("hudShards");
@@ -12,6 +13,8 @@
   const hudStabilityLabel = document.getElementById("hudStabilityLabel");
   const hudStabilityBar = document.getElementById("hudStabilityBar");
   const hudBeam = document.getElementById("hudBeam");
+  const hudSelectedShard = document.getElementById("hudSelectedShard");
+  const hudHazardWarning = document.getElementById("hudHazardWarning");
 
   const overlays = {
     TITLE: document.getElementById("overlayTitle"),
@@ -73,6 +76,19 @@
       }
       hudBeam.textContent = info.receiverActive ? "Beam: Aligned" : "Beam: Dim";
       hudBeam.classList.toggle("active", info.receiverActive);
+      if (hudSelectedShard) {
+        hudSelectedShard.textContent = info.selectedShardId
+          ? `Shard: ${info.selectedShardId.toUpperCase()} • ${info.selectedShardAngleDeg}°`
+          : "Shard: None Selected";
+      }
+      if (hudHazardWarning) {
+        if (info.hazardText) {
+          hudHazardWarning.textContent = info.hazardText;
+          hudHazardWarning.classList.remove("hidden");
+        } else {
+          hudHazardWarning.classList.add("hidden");
+        }
+      }
       if (levelCompleteTitle) {
         levelCompleteTitle.textContent =
           info.levelId === 1 ? "First Refraction Complete!" : `Chamber ${info.levelId} Complete`;
@@ -93,6 +109,9 @@
       activeOverlay.classList.remove("hidden");
     }
     hud.classList.toggle("hidden", state.mode === Kaleido.STATES.TITLE);
+    if (hudBottom) {
+      hudBottom.classList.toggle("hidden", state.mode !== Kaleido.STATES.PLAYING);
+    }
 
     if (state.mode === Kaleido.STATES.VICTORY) {
       victoryStats.textContent = `Total shards collected: ${state.totalShardsCollected} • Time: ${state.elapsedTime.toFixed(1)}s`;
