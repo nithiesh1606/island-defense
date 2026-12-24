@@ -712,11 +712,15 @@
       this.world.dayTime += dt;
       this.world.dayProgress = Math.min(1, this.world.dayTime / this.world.dayDuration);
 
-      // Illumination counts as stable when the receiver crystal or any collector is lit
-      const anyCollectorLit =
-        this.world.collectors &&
-        this.world.collectors.some((c) => c.illuminated || c.sustained);
-      const isLit = this.world.receiverActive || anyCollectorLit;
+      // Illumination stability check:
+      // - Level 1: receiver crystal OR any collector lit
+      // - Level 2: BOTH independently moving collectors must be lit simultaneously
+      const collectors = this.world.collectors || [];
+      const litCollectors = collectors.filter((c) => c.illuminated || c.sustained).length;
+      const isLit =
+        this.world.levelId === 2 && collectors.length >= 2
+          ? litCollectors === collectors.length
+          : this.world.receiverActive || litCollectors > 0;
 
       if (isLit) {
         this.world.stability = Math.min(

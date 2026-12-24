@@ -799,6 +799,13 @@
         ctx.fill();
         ctx.shadowBlur = 0;
 
+        // Crisp collector ID badge above bezel
+        ctx.font = "700 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillStyle = c.illuminated || c.sustained ? COLORS.beamCore : "rgba(216, 180, 103, 0.72)";
+        ctx.fillText(c.id.toUpperCase(), 0, -c.r - 10);
+
         // Crisp floating illumination timer / status indicator
         if (c.illuminated || c.sustained || c.breakTimer > 0) {
           const label = c.sustained
