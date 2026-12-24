@@ -621,6 +621,27 @@
         const isSelected = m.id === selectedId;
         const isNearby = m.id === nearbyId && !isSelected;
 
+        // Subtle dashed ghost marker showing expected symmetrical position for misaligned shards
+        if (m.isMisaligned && typeof m.expectedX === "number" && typeof m.expectedY === "number") {
+          const offsetDist = Math.hypot(m.x - m.expectedX, m.y - m.expectedY);
+          if (offsetDist > 2) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(245, 201, 106, 0.28)";
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(m.expectedX, m.expectedY);
+            ctx.lineTo(m.x, m.y);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(m.expectedX, m.expectedY, 6, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+        }
+
         ctx.save();
         ctx.translate(m.x, m.y);
 
