@@ -353,38 +353,63 @@
     _updateBeam() {
       const segments = [];
       const hits = [];
-      let ox = this.world.emitter.x;
-      let oy = this.world.emitter.y;
-      let dx = Math.cos(this.world.emitter.angle);
-      let dy = Math.sin(this.world.emitter.angle);
       let receiverActive = false;
-      let beamColor = this.config.COLORS.beamGlow;
-      let intensity = 1.0;
 
       const half = this.config.MIRROR.halfLength;
       const maxLen = this.config.MAX_BEAM_LENGTH;
+      const maxBounces = this.config.MAX_BEAM_BOUNCES;
+      const maxRays = this.config.MAX_TOTAL_RAYS;
+      const minIntensity = this.config.MIN_BEAM_INTENSITY;
 
-      for (let bounce = 0; bounce < this.config.MAX_BEAM_BOUNCES; bounce++) {
+      // Queue supports multiple consecutive reflections and prismatic beam splitting
+      const queue = [
+        {
+          ox: this.world.emitter.x,
+          oy: this.world.emitter.y,
+          dx: Math.cos(this.world.emitter.angle),
+          dy: Math.sin(this.world.emitter.angle),
+          color: this.config.COLORS.beamGlow,
+          intensity: 1.0,
+          depth: 0,
+          lastRef: null,
+        },
+      ];
+
+      let raysProcessed = 0;
+
+      while (queue.length > 0 && raysProcessed < maxRays) {
+        const ray = queue.shift();
+        raysProcessed += 1;
+
+        if (ray.depth > maxBounces || ray.intensity < minIntensity) {
+          continue;
+        }
+
+        // Normalize incoming ray direction
+        const dLen = Math.hypot(ray.dx, ray.dy) || 1;
+        const dx = ray.dx / dLen;
+        const dy = ray.dy / dLen;
+
         let closest = {
           t: maxLen,
-          x: ox + dx * maxLen,
-          y: oy + dy * maxLen,
+          x: ray.ox + dx * maxLen,
+          y: ray.oy + dy * maxLen,
           type: "none",
           ref: null,
         };
 
-        // Check walls
+        // Intersect walls
         for (const w of this.world.walls) {
-          const hit = this.collision.rayRect(ox, oy, dx, dy, w);
+          const hit = this.collision.rayRect(ray.ox, ray.oy, dx, dy, w);
           if (hit && hit.t < closest.t) {
             closest = { ...hit, type: "wall", ref: w };
           }
         }
 
-        // Check receiver crystal
+        // Intersect solar receiver crystal
         const rHit = this.collision.rayCircle(
-          ox,
-          oy,
+          ray.ox,
+          ray.oy,
           dx,
           dy,
           this.world.receiver.x,
@@ -395,13 +420,14 @@
           closest = { ...rHit, type: "receiver", ref: this.world.receiver };
         }
 
-        // Check mirrors & symmetry shards
+        // Intersect mirrors & central symmetry shards (skip immediate self-hit)
         for (const m of this.world.mirrors) {
+          if (m === ray.lastRef) continue;
           const mx = Math.cos(m.angle) * half;
           const my = Math.sin(m.angle) * half;
           const hit = this.collision.raySegment(
-            ox,
-            oy,
+            ray.ox,
+            ray.oy,
             dx,
             dy,
             m.x - mx,
@@ -415,54 +441,86 @@
         }
 
         segments.push({
-          x1: ox,
-          y1: oy,
+          x1: ray.ox,
+          y1: ray.oy,
           x2: closest.x,
           y2: closest.y,
-          color: beamColor,
-          intensity,
+          color: ray.color,
+          intensity: ray.intensity,
         });
 
         if (closest.type !== "none") {
           hits.push({
             x: closest.x,
             y: closest.y,
-            color: closest.type === "receiver" ? this.config.COLORS.crystalActive : beamColor,
+            color:
+              closest.type === "receiver"
+                ? this.config.COLORS.crystalActive
+                : ray.color,
             type: closest.type,
-            intensity,
+            intensity: ray.intensity,
           });
         }
 
         if (closest.type === "receiver") {
           receiverActive = true;
-          break;
+          continue;
         }
         if (closest.type !== "mirror") {
-          break;
+          continue;
         }
 
-        // Reflect ray off mirror/shard normal & apply optical properties
+        // Compute surface normal oriented against the incoming ray
         const m = closest.ref;
-        intensity *= typeof m.reflectivity === "number" ? m.reflectivity : 0.96;
-        if (m.tint) {
-          beamColor = m.tint;
-        }
-
         let nx = -Math.sin(m.angle);
         let ny = Math.cos(m.angle);
-        const dot = dx * nx + dy * ny;
-        if (dot > 0) {
+        if (dx * nx + dy * ny > 0) {
           nx = -nx;
           ny = -ny;
         }
-        const rDot = dx * nx + dy * ny;
-        dx = dx - 2 * rDot * nx;
-        dy = dy - 2 * rDot * ny;
-        const len = Math.hypot(dx, dy) || 1;
-        dx /= len;
-        dy /= len;
-        ox = closest.x + dx * 1.5;
-        oy = closest.y + dy * 1.5;
+
+        // Reflect: r = d - 2 * dot(d, n) * n
+        const dot = dx * nx + dy * ny;
+        let rdx = dx - 2 * dot * nx;
+        let rdy = dy - 2 * dot * ny;
+        const rLen = Math.hypot(rdx, rdy) || 1;
+        rdx /= rLen;
+        rdy /= rLen;
+
+        const reflectivity = typeof m.reflectivity === "number" ? m.reflectivity : 0.96;
+        const nextColor = m.tint || ray.color;
+
+        // 1. Reflected ray
+        const reflIntensity = ray.intensity * reflectivity;
+        if (reflIntensity >= minIntensity && ray.depth + 1 <= maxBounces) {
+          queue.push({
+            ox: closest.x + rdx * 2.0,
+            oy: closest.y + rdy * 2.0,
+            dx: rdx,
+            dy: rdy,
+            color: nextColor,
+            intensity: reflIntensity,
+            depth: ray.depth + 1,
+            lastRef: m,
+          });
+        }
+
+        // 2. Beam splitting: translucent central symmetry shards also transmit a tinted ray
+        if (m.isSymmetryShard) {
+          const transIntensity = ray.intensity * 0.48;
+          if (transIntensity >= minIntensity && ray.depth + 1 <= maxBounces) {
+            queue.push({
+              ox: closest.x + dx * 2.5,
+              oy: closest.y + dy * 2.5,
+              dx,
+              dy,
+              color: nextColor,
+              intensity: transIntensity,
+              depth: ray.depth + 1,
+              lastRef: m,
+            });
+          }
+        }
       }
 
       this.world.beamSegments = segments;
