@@ -722,16 +722,14 @@
           ? litCollectors === collectors.length
           : this.world.receiverActive || litCollectors > 0;
 
+      const isHard = this.world.levelId === 2;
+      const recoverRate = isHard ? 10 : this.config.STABILITY_RECOVER_RATE || 14;
+      const drainRate = isHard ? 13 : this.config.STABILITY_DRAIN_RATE || 10;
+
       if (isLit) {
-        this.world.stability = Math.min(
-          100,
-          this.world.stability + (this.config.STABILITY_RECOVER_RATE || 14) * dt
-        );
+        this.world.stability = Math.min(100, this.world.stability + recoverRate * dt);
       } else {
-        this.world.stability = Math.max(
-          0,
-          this.world.stability - (this.config.STABILITY_DRAIN_RATE || 10) * dt
-        );
+        this.world.stability = Math.max(0, this.world.stability - drainRate * dt);
       }
 
       if (this.world.stability <= 0) {
