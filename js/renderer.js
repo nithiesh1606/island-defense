@@ -214,38 +214,202 @@
     }
 
     _drawKaleidoBackdrop(ctx, W, H, time) {
+      const cx = W / 2;
+      const cy = H / 2;
+      const maxR = Math.min(W, H) * 0.48;
+
       ctx.save();
-      ctx.strokeStyle = this.config.COLORS.grid;
+
+      // 1. Deep stained-glass vignette base (low contrast for high readability)
+      const bgGrad = ctx.createRadialGradient(cx, cy, 24, cx, cy, W * 0.62);
+      bgGrad.addColorStop(0, "#151c36");
+      bgGrad.addColorStop(0.5, "#0f152a");
+      bgGrad.addColorStop(1, "#090d1a");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Subtle orthogonal symmetry axes
+      ctx.strokeStyle = "rgba(245, 201, 106, 0.08)";
       ctx.lineWidth = 1;
-      const step = 48;
-      for (let x = step; x < W; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, cy);
+      ctx.lineTo(W, cy);
+      ctx.moveTo(cx, 0);
+      ctx.lineTo(cx, H);
+      ctx.stroke();
+
+      // 3. Outer radial stained-glass rose window (12-fold symmetry)
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      const paneTints = [
+        "rgba(42, 92, 138, 0.16)",  // muted sapphire
+        "rgba(96, 52, 118, 0.15)",  // muted amethyst
+        "rgba(36, 104, 112, 0.15)", // muted teal
+        "rgba(130, 96, 46, 0.13)",  // muted amber
+      ];
+
+      // Subtle breathing light shift
+      const glowPulse = 0.92 + 0.08 * Math.sin(time * 0.8);
+
+      // Outer circular stained-glass sector panes
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i * Math.PI * 2) / 12;
+        const a1 = ((i + 1) * Math.PI * 2) / 12;
+        const mid = (a0 + a1) / 2;
+
+        // Annular wedge panel
+        ctx.save();
+        ctx.globalAlpha = glowPulse;
+        ctx.fillStyle = paneTints[i % paneTints.length];
         ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, H);
+        ctx.arc(0, 0, maxR * 0.96, a0, a1);
+        ctx.arc(0, 0, maxR * 0.62, a1, a0, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(216, 180, 103, 0.18)";
+        ctx.lineWidth = 1.4;
         ctx.stroke();
-      }
-      for (let y = step; y < H; y += step) {
+        ctx.restore();
+
+        // Pointed lancet petal inside each sector
+        ctx.save();
+        ctx.rotate(mid);
+        ctx.fillStyle = paneTints[(i + 2) % paneTints.length];
+        ctx.strokeStyle = "rgba(216, 180, 103, 0.22)";
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(W, y);
+        ctx.moveTo(maxR * 0.34, 0);
+        ctx.quadraticCurveTo(maxR * 0.54, 24, maxR * 0.78, 0);
+        ctx.quadraticCurveTo(maxR * 0.54, -24, maxR * 0.34, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Outer leaded spoke line
+        ctx.strokeStyle = "rgba(216, 180, 103, 0.14)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(maxR * 0.78, 0);
+        ctx.lineTo(maxR * 1.15, 0);
+        ctx.stroke();
+
+        // Small jewel medallion along outer track
+        ctx.fillStyle = i % 2 === 0
+          ? "rgba(92, 230, 230, 0.16)"
+          : "rgba(245, 201, 106, 0.16)";
+        ctx.beginPath();
+        ctx.arc(maxR * 0.87, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(216, 180, 103, 0.25)";
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. Inner 8-fold symmetry geometric panels
+      ctx.save();
+      ctx.rotate(time * 0.015);
+      for (let i = 0; i < 8; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI * 2) / 8);
+        ctx.fillStyle = i % 2 === 0
+          ? "rgba(92, 230, 230, 0.07)"
+          : "rgba(230, 106, 200, 0.07)";
+        ctx.strokeStyle = "rgba(92, 230, 230, 0.16)";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(22, 0);
+        ctx.lineTo(maxR * 0.26, 18);
+        ctx.lineTo(maxR * 0.44, 0);
+        ctx.lineTo(maxR * 0.26, -18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 5. Concentric circular brass tracks
+      const tracks = [0.22, 0.44, 0.62, 0.78, 0.96, 1.04];
+      for (let t = 0; t < tracks.length; t++) {
+        ctx.strokeStyle = t % 2 === 0
+          ? "rgba(216, 180, 103, 0.19)"
+          : "rgba(92, 230, 230, 0.12)";
+        ctx.lineWidth = t === 4 ? 2.2 : 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, maxR * tracks[t], 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Subtle rotating mandala in center
-      ctx.translate(W / 2, H / 2);
-      ctx.rotate(time * 0.04);
-      ctx.strokeStyle = "rgba(245, 201, 106, 0.08)";
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < 12; i++) {
-        ctx.rotate((Math.PI * 2) / 12);
+      // Tick marks along the 0.62 circular track (compass/heliostat motif)
+      ctx.strokeStyle = "rgba(245, 201, 106, 0.16)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 48; i++) {
+        const a = (i * Math.PI * 2) / 48;
+        const r0 = maxR * 0.60;
+        const r1 = maxR * (i % 4 === 0 ? 0.645 : 0.63);
         ctx.beginPath();
-        ctx.moveTo(40, 0);
-        ctx.lineTo(150, 26);
-        ctx.lineTo(220, 0);
-        ctx.lineTo(150, -26);
-        ctx.closePath();
+        ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+        ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1);
         ctx.stroke();
       }
+
+      // Central rosette hub
+      ctx.fillStyle = "rgba(245, 201, 106, 0.08)";
+      ctx.strokeStyle = "rgba(245, 201, 106, 0.28)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+
+      // 6. Decorative leaded corner borders (inside outer 36px walls)
+      const inset = 42;
+      const size = 64;
+      const corners = [
+        { x: inset, y: inset, sx: 1, sy: 1 },
+        { x: W - inset, y: inset, sx: -1, sy: 1 },
+        { x: inset, y: H - inset, sx: 1, sy: -1 },
+        { x: W - inset, y: H - inset, sx: -1, sy: -1 },
+      ];
+
+      ctx.strokeStyle = "rgba(216, 180, 103, 0.26)";
+      ctx.fillStyle = "rgba(92, 230, 230, 0.07)";
+      ctx.lineWidth = 1.4;
+
+      for (const c of corners) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.scale(c.sx, c.sy);
+
+        // Corner triangle stained-glass pane
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(size, 0);
+        ctx.lineTo(0, size);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner arc filigree
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 0.52, 0, Math.PI / 2);
+        ctx.stroke();
+
+        // Small corner diamond
+        ctx.fillStyle = "rgba(245, 201, 106, 0.18)";
+        ctx.beginPath();
+        ctx.moveTo(14, 6);
+        ctx.lineTo(20, 14);
+        ctx.lineTo(14, 22);
+        ctx.lineTo(8, 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
       ctx.restore();
     }
 
