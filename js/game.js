@@ -479,10 +479,13 @@
         h.x = h.ax + (h.bx - h.ax) * t;
         h.y = h.ay + (h.by - h.ay) * t;
 
-        if (this.collision.circleOverlap(p.x, p.y, p.r, h.x, h.y, h.r - 2)) {
-          this._spawnBurst(p.x, p.y, this.config.COLORS.hazard, 14);
-          this.state.setMode(Kaleido.STATES.GAME_OVER);
-        }
+      if (
+        this.collision.circleOverlap(p.x, p.y, p.r, h.x, h.y, h.r - 2)
+      ) {
+        this._spawnBurst(p.x, p.y, this.config.COLORS.hazard, 14);
+        if (this.sound) this.sound.playDefeat();
+        this.state.setMode(Kaleido.STATES.GAME_OVER);
+      }
       }
     }
 
@@ -745,6 +748,7 @@
       }
 
       if (this.world.stability <= 0) {
+        if (this.sound) this.sound.playDefeat();
         this.state.setMode(Kaleido.STATES.GAME_OVER);
         return;
       }
@@ -767,6 +771,7 @@
       if (this.world.dayProgress >= 1.0 && this.world.stability > 0) {
         const collected = this.world.shards.filter((s) => s.collected).length;
         this.state.totalShardsCollected += collected;
+        if (this.sound) this.sound.playVictory();
         if (this.state.levelIndex + 1 >= Kaleido.LEVELS.length) {
           this.state.setMode(Kaleido.STATES.VICTORY);
         } else {
