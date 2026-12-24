@@ -54,7 +54,7 @@
         const dt = Math.min((now - this.lastFrame) / 1000, this.config.MAX_DT);
         this.lastFrame = now;
         this.update(dt);
-        this.renderer.render(this.world, this.time);
+        this.renderer.render(this.world, this.time, this.state.mode);
         this.rafId = requestAnimationFrame(tick);
       };
       this.rafId = requestAnimationFrame(tick);
@@ -328,6 +328,13 @@
     startNewGame() {
       this.state.startNewGame();
       this.loadLevel(this.state.levelIndex);
+    }
+
+    startLevel(index) {
+      const safeIndex = Math.max(0, Math.min(index, Kaleido.LEVELS.length - 1));
+      this.state.levelIndex = safeIndex;
+      this.state.setMode(Kaleido.STATES.PLAYING);
+      this.loadLevel(safeIndex);
     }
 
     restartCurrentLevel() {

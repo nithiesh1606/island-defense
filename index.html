@@ -27,21 +27,74 @@
         </div>
       </div>
 
-      <!-- Title Overlay -->
-      <div id="overlayTitle" class="overlay">
-        <div class="card">
-          <p class="eyebrow">G1462</p>
-          <h1>Kaleido Heliostat</h1>
-          <p class="subtitle">
-            Align the prismatic mirrors, route the solar beam to awaken the sanctum crystal, and step through the open gate.
+      <!-- Title Overlay (Main Menu) -->
+      <div id="overlayTitle" class="overlay menu-overlay">
+        <div class="menu-card">
+          <div class="geo-corner tl" aria-hidden="true"></div>
+          <div class="geo-corner tr" aria-hidden="true"></div>
+          <div class="geo-corner bl" aria-hidden="true"></div>
+          <div class="geo-corner br" aria-hidden="true"></div>
+          <div class="menu-sheen" aria-hidden="true"></div>
+
+          <p class="eyebrow">G1462 • Sanctum of Light</p>
+          <h1 class="menu-title">Kaleido Heliostat</h1>
+          <div class="title-divider" aria-hidden="true">
+            <span></span>
+            <i class="diamond"></i>
+            <span></span>
+          </div>
+          <p class="subtitle menu-subtitle">
+            Awaken the sunken observatory. Bend the prism beams and unlock the forgotten chambers.
           </p>
+
+          <nav class="menu-actions" aria-label="Main Menu">
+            <button id="btnStart" class="primary-btn menu-btn">START GAME</button>
+            <button id="btnLevelSelect" class="secondary-btn menu-btn">LEVEL SELECT</button>
+            <button id="btnControls" class="secondary-btn menu-btn">CONTROLS</button>
+            <button id="btnRestartMenu" class="secondary-btn menu-btn menu-btn-subtle">RESTART</button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Level Select Overlay -->
+      <div id="overlayLevelSelect" class="overlay hidden">
+        <div class="card menu-subpanel">
+          <div class="geo-corner tl" aria-hidden="true"></div>
+          <div class="geo-corner tr" aria-hidden="true"></div>
+          <div class="geo-corner bl" aria-hidden="true"></div>
+          <div class="geo-corner br" aria-hidden="true"></div>
+
+          <p class="eyebrow">Choose Chamber</p>
+          <h2>Level Select</h2>
+          <div id="levelList" class="level-grid"></div>
+          <div class="btn-row">
+            <button id="btnBackFromLevels" class="secondary-btn">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Overlay -->
+      <div id="overlayControls" class="overlay hidden">
+        <div class="card menu-subpanel">
+          <div class="geo-corner tl" aria-hidden="true"></div>
+          <div class="geo-corner tr" aria-hidden="true"></div>
+          <div class="geo-corner bl" aria-hidden="true"></div>
+          <div class="geo-corner br" aria-hidden="true"></div>
+
+          <p class="eyebrow">Observatory Guide</p>
+          <h2>Controls</h2>
           <div class="controls-grid">
             <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
             <div><kbd>Q</kbd> / <kbd>E</kbd> Rotate Mirror</div>
             <div><kbd>R</kbd> Restart Level</div>
             <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause</div>
           </div>
-          <button id="btnStart" class="primary-btn">Start Expedition</button>
+          <p class="subtitle">
+            Stand beside a glowing mirror pedestal and rotate it until the sunbeam strikes the sanctum crystal, opening the golden exit gate.
+          </p>
+          <div class="btn-row">
+            <button id="btnBackFromControls" class="secondary-btn">Back</button>
+          </div>
         </div>
       </div>
 

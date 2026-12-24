@@ -241,6 +241,208 @@ kbd {
   display: none !important;
 }
 
+/* Polished Main Menu & Stained-Glass Fantasy Styling */
+.menu-overlay {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(18, 22, 42, 0.24) 0%,
+    rgba(8, 10, 20, 0.62) 72%,
+    rgba(5, 7, 14, 0.85) 100%
+  );
+  backdrop-filter: blur(2px);
+}
+
+.menu-card,
+.menu-subpanel {
+  position: relative;
+  overflow: hidden;
+  width: min(440px, 100%);
+  padding: 34px 36px 30px;
+  border-radius: 18px;
+  text-align: center;
+  background: linear-gradient(
+    165deg,
+    rgba(16, 20, 38, 0.82) 0%,
+    rgba(11, 13, 26, 0.9) 100%
+  );
+  border: 1px solid rgba(245, 201, 106, 0.52);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.62),
+    0 0 36px rgba(92, 230, 230, 0.12),
+    inset 0 0 28px rgba(230, 106, 200, 0.08);
+}
+
+.menu-sheen {
+  position: absolute;
+  inset: -60% -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(92, 230, 230, 0.1) 46%,
+    rgba(245, 201, 106, 0.14) 50%,
+    rgba(230, 106, 200, 0.08) 54%,
+    transparent 65%
+  );
+  transform: translateX(-45%) rotate(8deg);
+  animation: prismSweep 7.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes prismSweep {
+  0%, 100% {
+    transform: translateX(-45%) rotate(8deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateX(45%) rotate(8deg);
+    opacity: 0.95;
+  }
+}
+
+.menu-title {
+  font-size: clamp(30px, 4.4vw, 42px);
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+  text-shadow: 0 0 24px rgba(245, 201, 106, 0.28);
+}
+
+.title-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 auto 14px;
+  width: 72%;
+}
+
+.title-divider span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(245, 201, 106, 0.7), transparent);
+}
+
+.title-divider .diamond {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--accent-cyan);
+  box-shadow: 0 0 12px var(--accent-cyan);
+}
+
+.menu-subtitle {
+  font-size: 13.5px;
+  margin-bottom: 22px;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 12px 20px;
+  letter-spacing: 0.14em;
+  font-size: 13px;
+}
+
+.menu-btn-subtle {
+  border-color: rgba(240, 198, 106, 0.28);
+  color: var(--text-muted);
+}
+
+.menu-btn-subtle:hover {
+  color: var(--text-main);
+  border-color: var(--accent-gold);
+}
+
+/* Glowing geometric corner filigree */
+.geo-corner {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-color: rgba(245, 201, 106, 0.78);
+  border-style: solid;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(92, 230, 230, 0.45));
+}
+
+.geo-corner.tl {
+  top: 10px;
+  left: 10px;
+  border-width: 2px 0 0 2px;
+}
+
+.geo-corner.tr {
+  top: 10px;
+  right: 10px;
+  border-width: 2px 2px 0 0;
+}
+
+.geo-corner.bl {
+  bottom: 10px;
+  left: 10px;
+  border-width: 0 0 2px 2px;
+}
+
+.geo-corner.br {
+  bottom: 10px;
+  right: 10px;
+  border-width: 0 2px 2px 0;
+}
+
+.level-grid {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 20px;
+}
+
+.level-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 198, 106, 0.35);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.level-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-cyan);
+  background: rgba(92, 230, 230, 0.1);
+}
+
+.level-card-num {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+}
+
+.level-card-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent-gold);
+}
+
+.level-card-badge {
+  font-size: 11px;
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
 @media (max-width: 640px) {
   .hud-pill {
     font-size: 11px;
@@ -249,5 +451,10 @@ kbd {
 
   .controls-grid {
     grid-template-columns: 1fr;
+  }
+
+  .menu-card,
+  .menu-subpanel {
+    padding: 26px 22px 22px;
   }
 }

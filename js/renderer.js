@@ -31,12 +31,19 @@
       this.scale = this.canvas.width / VIRTUAL_WIDTH;
     }
 
-    render(world, time) {
+    render(world, time, mode) {
       const ctx = this.ctx;
       const { VIRTUAL_WIDTH: W, VIRTUAL_HEIGHT: H, COLORS } = this.config;
 
       ctx.save();
       ctx.scale(this.scale, this.scale);
+
+      // Dedicated stained-glass rose window backdrop for the main menu
+      if (mode === "TITLE") {
+        this._drawRoseWindowMenu(ctx, W, H, time);
+        ctx.restore();
+        return;
+      }
 
       // 1. Background + kaleidoscopic radial motif
       ctx.fillStyle = COLORS.bg;
@@ -71,6 +78,138 @@
       // 10. Player
       this._drawPlayer(ctx, world.player, world.nearbyMirrorId, time, COLORS);
 
+      ctx.restore();
+    }
+
+    _drawRoseWindowMenu(ctx, W, H, time) {
+      const cx = W / 2;
+      const cy = H / 2;
+
+      // Deep cathedral night-sky gradient
+      const sky = ctx.createRadialGradient(cx, cy, 40, cx, cy, W * 0.65);
+      sky.addColorStop(0, "#1c2142");
+      sky.addColorStop(0.55, "#0e1226");
+      sky.addColorStop(1, "#070912");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Sweeping stained-glass light shafts
+      ctx.save();
+      ctx.translate(cx, cy);
+      for (let i = 0; i < 6; i++) {
+        const a = time * 0.08 + (i * Math.PI) / 3;
+        const grad = ctx.createLinearGradient(0, 0, Math.cos(a) * 520, Math.sin(a) * 520);
+        const palette = [
+          "rgba(92, 230, 230, 0.14)",
+          "rgba(245, 201, 106, 0.12)",
+          "rgba(230, 106, 200, 0.12)",
+        ];
+        grad.addColorStop(0, palette[i % palette.length]);
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, 560, a - 0.12, a + 0.12);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Ornate stained-glass rose window
+      ctx.save();
+      ctx.translate(cx, cy);
+      const outerR = Math.min(W, H) * 0.46;
+
+      // Outer leaded halo
+      ctx.strokeStyle = "rgba(245, 201, 106, 0.38)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR + 12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 12 stained-glass petals
+      const glassColors = [
+        "rgba(92, 230, 230, 0.24)",
+        "rgba(230, 106, 200, 0.22)",
+        "rgba(245, 201, 106, 0.22)",
+        "rgba(104, 145, 255, 0.24)",
+      ];
+
+      ctx.save();
+      ctx.rotate(time * 0.035);
+      for (let i = 0; i < 12; i++) {
+        ctx.save();
+        ctx.rotate((i * Math.PI * 2) / 12);
+        const shimmer = 0.8 + 0.2 * Math.sin(time * 1.4 + i * 0.9);
+        ctx.globalAlpha = shimmer;
+
+        // Outer petal pane
+        ctx.fillStyle = glassColors[i % glassColors.length];
+        ctx.strokeStyle = "rgba(245, 201, 106, 0.42)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(64, 0);
+        ctx.quadraticCurveTo(outerR * 0.62, 46, outerR, 0);
+        ctx.quadraticCurveTo(outerR * 0.62, -46, 64, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner jewel diamond
+        ctx.fillStyle = glassColors[(i + 2) % glassColors.length];
+        ctx.beginPath();
+        ctx.moveTo(outerR * 0.35, 0);
+        ctx.lineTo(outerR * 0.56, 16);
+        ctx.lineTo(outerR * 0.78, 0);
+        ctx.lineTo(outerR * 0.56, -16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Counter-rotating inner astrolabe ring
+      ctx.save();
+      ctx.rotate(-time * 0.06);
+      ctx.strokeStyle = "rgba(92, 230, 230, 0.38)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, outerR * 0.52, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.fillStyle = i % 2 === 0 ? "#f5c96a" : "#5ce6e6";
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * outerR * 0.52, Math.sin(a) * outerR * 0.52, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Luminous core
+      const coreGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, 120);
+      coreGlow.addColorStop(0, "rgba(255, 244, 200, 0.35)");
+      coreGlow.addColorStop(0.5, "rgba(92, 230, 230, 0.14)");
+      coreGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = coreGlow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 120, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Drifting prism dust motes
+      ctx.save();
+      for (let i = 0; i < 24; i++) {
+        const px = ((i * 173 + time * (12 + (i % 5) * 3)) % (W + 40)) - 20;
+        const py = ((i * 97 + Math.sin(time * 0.8 + i) * 36) % H + H) % H;
+        const r = 1.2 + (i % 3) * 0.9;
+        ctx.globalAlpha = 0.25 + 0.35 * Math.sin(time * 2 + i);
+        ctx.fillStyle = i % 3 === 0 ? "#f5c96a" : i % 3 === 1 ? "#5ce6e6" : "#e66ac8";
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
