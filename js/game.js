@@ -27,6 +27,7 @@
       this.world = {
         levelId: def.id,
         levelName: def.name,
+        guidedHint: def.guidedHint || null,
         player: {
           x: def.spawn.x,
           y: def.spawn.y,

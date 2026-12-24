@@ -89,6 +89,32 @@
       // 10. Player
       this._drawPlayer(ctx, world.player, world.nearbyMirrorId, time, COLORS);
 
+      // 11. Subtle guided hint banner on Level 1
+      if (world.guidedHint) {
+        const text = world.receiverActive
+          ? "Beam aligned! Step into the glowing golden exit gate."
+          : world.guidedHint;
+        ctx.save();
+        ctx.font = "600 12px Segoe UI, sans-serif";
+        const w = ctx.measureText(text).width + 26;
+        const bx = (W - w) / 2;
+        const by = H - 62;
+        ctx.fillStyle = "rgba(11, 15, 27, 0.82)";
+        ctx.strokeStyle = world.receiverActive
+          ? COLORS.beamCore
+          : "rgba(245, 201, 106, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, w, 24, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = world.receiverActive ? COLORS.beamCore : COLORS.playerBody;
+        ctx.fillText(text, W / 2, by + 12);
+        ctx.restore();
+      }
+
       ctx.restore();
     }
 

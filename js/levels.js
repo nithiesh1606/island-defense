@@ -42,6 +42,7 @@
     {
       id: 1,
       name: "First Refraction",
+      guidedHint: "1. Walk to a shard  •  2. Rotate with Q / E or Wheel  •  3. Light the collector & crystal!",
       spawn: { x: 140, y: 420 },
       emitter: { x: 88, y: 180, angle: 0 }, // fires straight right
       receiver: { x: 520, y: 455, r: 22 },
@@ -52,12 +53,11 @@
         { x: 0, y: 504, w: 960, h: 36 },
         { x: 0, y: 0, w: 36, h: 540 },
         { x: 924, y: 0, w: 36, h: 540 },
-        // Interior sanctum pillars
-        { x: 300, y: 270, w: 120, h: 36 },
-        { x: 650, y: 120, w: 40, h: 200 },
+        // Simple calm interior pillar framing the beam path
+        { x: 300, y: 270, w: 110, h: 32 },
       ],
       mirrors: [
-        // Slightly rotated from the 45-degree solution so player aligns it
+        // Primary aiming mirror slightly tilted so beginners easily align it
         {
           id: "m1",
           x: 520,
@@ -70,19 +70,17 @@
           tint: "#5ce6e6",
           rotatable: true,
         },
-        // Central radial symmetry-shard heliostat formation (with subtle misalignments)
+        // Simple 2-shard central symmetry pair
         ...createSymmetryShards(
           480,
           270,
-          74,
-          4,
+          72,
+          2,
           Math.PI / 4,
-          ["#5ce6e6", "#f5c96a", "#e66ac8", "#6df0b5"],
+          ["#5ce6e6", "#f5c96a"],
           [
-            { dr: 8, da: 0.08, angleOffset: 0.14 },
-            { dr: -6, da: -0.05, angleOffset: -0.18 },
-            { dr: 10, da: 0.04, angleOffset: 0.12 },
-            { dr: -5, da: 0.09, angleOffset: -0.11 },
+            { dr: 6, da: 0.05, angleOffset: 0.1 },
+            { dr: -5, da: -0.05, angleOffset: -0.1 },
           ]
         ),
       ],
@@ -92,36 +90,23 @@
         { x: 760, y: 260 },
       ],
       unstableTiles: [
-        { x: 205, y: 390, w: 62, h: 62 },
-        { x: 455, y: 350, w: 62, h: 62 },
-        { x: 725, y: 365, w: 62, h: 62 },
+        // Single calm unstable tile to introduce the mechanic safely
+        { x: 700, y: 375, w: 62, h: 62 },
       ],
       collectors: [
+        // One calm moving circular collector
         {
           id: "c1",
           trackType: "circle",
           cx: 480,
           cy: 270,
-          rx: 168,
-          ry: 168,
-          speed: 0.55,
+          rx: 155,
+          ry: 155,
+          speed: 0.38,
           dir: 1,
-          phase: 0.6,
-          r: 18,
-        },
-        {
-          id: "c2",
-          trackType: "curve",
-          cx: 740,
-          cy: 280,
-          rx: 95,
-          ry: 135,
-          freqX: 1,
-          freqY: 2,
-          speed: 0.62,
-          dir: -1,
-          phase: 1.4,
-          r: 16,
+          phase: 0.5,
+          r: 20,
+          requiredHold: 1.2,
         },
       ],
       hazards: [],
