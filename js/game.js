@@ -739,9 +739,18 @@
         return;
       }
 
-      // Contextual tutorial progression for Level 1
+      // Contextual tutorial/puzzle guidance
       if (this.world.levelId === 1) {
         this._updateLevel1Tutorial();
+      } else if (this.world.levelId === 2) {
+        if (litCollectors === 0) {
+          this.world.guidedHint = "Twin Sanctum: Aim m1 into the central symmetry shards to split the beam across both lanes!";
+        } else if (litCollectors === 1) {
+          this.world.guidedHint = "1/2 collectors lit — adjust a central shard or m2/m3 to hit the second collector simultaneously!";
+        } else {
+          const pct = Math.round(this.world.dayProgress * 100);
+          this.world.guidedHint = `Both collectors lit! Hold dual illumination until Dusk (${pct}%)!`;
+        }
       }
 
       // Completing the full daylight cycle with stability > 0 completes the level
