@@ -430,7 +430,7 @@
       for (const tile of tiles) {
         ctx.save();
 
-        if (tile.state === "collapsed") {
+        if (tile.state === "destroyed") {
           // Dark impassable void with jagged inner rim
           ctx.fillStyle = "rgba(4, 5, 10, 0.94)";
           ctx.fillRect(tile.x, tile.y, tile.w, tile.h);
@@ -450,52 +450,63 @@
           continue;
         }
 
-        const isCracking = tile.state === "cracking";
-        const urgent = isCracking && tile.timer < 1.0;
+        const isWarning = tile.state === "warning" || tile.state === "collapsing";
+        const isCollapsing = tile.state === "collapsing";
 
-        // Subtle jitter during urgent final second
-        const jx = urgent ? Math.sin(time * 58) * 1.6 : 0;
-        const jy = urgent ? Math.cos(time * 52) * 1.6 : 0;
+        // Subtle jitter during warning's final half and intense jitter while collapsing
+        const jitterAmp = isCollapsing ? 2.4 : isWarning && tile.timer < 1.0 ? 1.2 : 0;
+        const jx = jitterAmp ? Math.sin(time * 58) * jitterAmp : 0;
+        const jy = jitterAmp ? Math.cos(time * 52) * jitterAmp : 0;
         ctx.translate(jx, jy);
 
+        // Shrink slightly during collapsing stage for visual depth
+        if (isCollapsing) {
+          const shrink = Math.max(0.84, 0.84 + (tile.timer / 0.5) * 0.16);
+          const cx = tile.x + tile.w / 2;
+          const cy = tile.y + tile.h / 2;
+          ctx.translate(cx, cy);
+          ctx.scale(shrink, shrink);
+          ctx.translate(-cx, -cy);
+        }
+
         // Base glass-stone plate
-        ctx.fillStyle = urgent
-          ? `rgba(255, 92, 119, ${0.22 + 0.12 * Math.sin(time * 18)})`
-          : isCracking
+        ctx.fillStyle = isCollapsing
+          ? `rgba(255, 92, 119, ${0.28 + 0.14 * Math.sin(time * 24)})`
+          : isWarning
             ? "rgba(245, 201, 106, 0.22)"
             : "rgba(216, 180, 103, 0.08)";
         ctx.fillRect(tile.x, tile.y, tile.w, tile.h);
 
-        ctx.strokeStyle = urgent
+        ctx.strokeStyle = isCollapsing
           ? COLORS.hazard
-          : isCracking
+          : isWarning
             ? COLORS.playerBody
             : "rgba(216, 180, 103, 0.42)";
-        ctx.lineWidth = isCracking ? 2 : 1.3;
+        ctx.lineWidth = isWarning ? 2 : 1.3;
         ctx.strokeRect(tile.x + 0.5, tile.y + 0.5, tile.w - 1, tile.h - 1);
 
         // Progressive crack lines
-        ctx.strokeStyle = urgent ? "#ffd1d9" : "rgba(245, 201, 106, 0.55)";
-        ctx.lineWidth = isCracking ? 1.5 : 1;
+        ctx.strokeStyle = isCollapsing ? "#ffd1d9" : "rgba(245, 201, 106, 0.55)";
+        ctx.lineWidth = isWarning ? 1.5 : 1;
         ctx.beginPath();
         const cx = tile.x + tile.w / 2;
         const cy = tile.y + tile.h / 2;
         ctx.moveTo(tile.x + 12, tile.y + 10);
         ctx.lineTo(cx, cy);
         ctx.lineTo(tile.x + tile.w - 10, tile.y + tile.h - 14);
-        if (isCracking) {
+        if (isWarning) {
           ctx.moveTo(tile.x + tile.w - 12, tile.y + 12);
           ctx.lineTo(cx, cy);
           ctx.lineTo(tile.x + 14, tile.y + tile.h - 10);
         }
         ctx.stroke();
 
-        // Countdown label while cracking
-        if (isCracking) {
+        // Countdown label while warning or collapsing
+        if (isWarning) {
           ctx.font = "700 12px Segoe UI, sans-serif";
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillStyle = urgent ? "#ffffff" : COLORS.beamCore;
+          ctx.fillStyle = isCollapsing ? "#ffffff" : COLORS.beamCore;
           ctx.fillText(`${Math.max(0, tile.timer).toFixed(1)}s`, cx, cy);
         }
 
