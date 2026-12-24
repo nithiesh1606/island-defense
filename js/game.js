@@ -28,6 +28,8 @@
         levelId: def.id,
         levelName: def.name,
         guidedHint: def.guidedHint || null,
+        tutorialStep: def.id === 1 ? 0 : -1,
+        tutorialFlags: { moved: false, selected: false, rotated: false, lit: false },
         player: {
           x: def.spawn.x,
           y: def.spawn.y,
@@ -730,6 +732,63 @@
 
       if (this.world.stability <= 0) {
         this.state.setMode(Kaleido.STATES.GAME_OVER);
+        return;
+      }
+
+      // Contextual tutorial progression for Level 1
+      if (this.world.levelId === 1) {
+        this._updateLevel1Tutorial();
+      }
+
+      // Completing the full daylight cycle with stability > 0 completes the level
+      if (this.world.dayProgress >= 1.0 && this.world.stability > 0) {
+        const collected = this.world.shards.filter((s) => s.collected).length;
+        this.state.totalShardsCollected += collected;
+        if (this.state.levelIndex + 1 >= Kaleido.LEVELS.length) {
+          this.state.setMode(Kaleido.STATES.VICTORY);
+        } else {
+          this.state.setMode(Kaleido.STATES.LEVEL_COMPLETE);
+        }
+      }
+    }
+
+    _updateLevel1Tutorial() {
+      const f = this.world.tutorialFlags;
+      const p = this.world.player;
+      const spawn = Kaleido.LEVELS[0].spawn;
+
+      if (!f.moved && Math.hypot(p.x - spawn.x, p.y - spawn.y) > 36) {
+        f.moved = true;
+      }
+      if (!f.selected && this.world.selectedMirrorId) {
+        f.selected = true;
+      }
+      if (
+        !f.rotated &&
+        (this.input.isDown("KeyQ") ||
+          this.input.isDown("KeyE") ||
+          this.input.pointer.wheelDelta !== 0)
+      ) {
+        f.rotated = true;
+      }
+      const anyCollectorLit =
+        this.world.collectors &&
+        this.world.collectors.some((c) => c.illuminated || c.sustained);
+      if (!f.lit && (anyCollectorLit || this.world.receiverActive)) {
+        f.lit = true;
+      }
+
+      if (!f.moved) {
+        this.world.guidedHint = "Step 1/5: Move across the rose window with WASD or Arrow keys.";
+      } else if (!f.selected) {
+        this.world.guidedHint = "Step 2/5: Approach a mirror shard and press Space or Click to select it.";
+      } else if (!f.rotated) {
+        this.world.guidedHint = "Step 3/5: Rotate the selected shard with Q / E or the Mouse Wheel.";
+      } else if (!f.lit) {
+        this.world.guidedHint = "Step 4/5: Reflect the beam onto the moving collector or sanctum crystal.";
+      } else {
+        const pct = Math.round(this.world.dayProgress * 100);
+        this.world.guidedHint = `Step 5/5: Maintain illumination until Dusk (${pct}%) — or exit the golden gate!`;
       }
     }
 

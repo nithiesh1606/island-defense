@@ -25,6 +25,7 @@
   const overlayControls = document.getElementById("overlayControls");
   const levelList = document.getElementById("levelList");
 
+  const levelCompleteTitle = document.getElementById("levelCompleteTitle");
   const levelCompleteStats = document.getElementById("levelCompleteStats");
   const victoryStats = document.getElementById("victoryStats");
 
@@ -72,7 +73,13 @@
       }
       hudBeam.textContent = info.receiverActive ? "Beam: Aligned" : "Beam: Dim";
       hudBeam.classList.toggle("active", info.receiverActive);
-      levelCompleteStats.textContent = `Shards collected: ${info.shardsCollected}/${info.shardsTotal}`;
+      if (levelCompleteTitle) {
+        levelCompleteTitle.textContent =
+          info.levelId === 1 ? "First Refraction Complete!" : `Chamber ${info.levelId} Complete`;
+      }
+      const stab = Math.round(info.stability ?? 100);
+      const dayPct = Math.round((info.dayProgress || 0) * 100);
+      levelCompleteStats.textContent = `Shards: ${info.shardsCollected}/${info.shardsTotal} • Stability: ${stab}% • Daylight: ${dayPct}%`;
     },
   });
 
