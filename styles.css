@@ -94,6 +94,42 @@ body {
   box-shadow: 0 0 12px rgba(92, 230, 230, 0.25);
 }
 
+.hud-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.meter-track {
+  width: 48px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  display: inline-block;
+}
+
+.meter-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.1s linear, background-color 0.2s ease;
+}
+
+.day-fill {
+  background: linear-gradient(90deg, #f5c96a, #5ce6e6, #e66ac8);
+}
+
+.stability-fill {
+  width: 100%;
+  background: var(--accent-cyan);
+}
+
+.stability-fill.low {
+  background: #ff5c77;
+}
+
 .icon-btn {
   pointer-events: auto;
   width: 34px;

@@ -9,6 +9,9 @@
     MAX_TOTAL_RAYS: 24,
     MIN_BEAM_INTENSITY: 0.18,
     MAX_BEAM_LENGTH: 1400,
+    DAY_DURATION_SECONDS: 60, // adjustable simulated daylight cycle length
+    STABILITY_DRAIN_RATE: 10, // % per second when unlit
+    STABILITY_RECOVER_RATE: 14, // % per second when lit
 
     PLAYER: {
       radius: 16,

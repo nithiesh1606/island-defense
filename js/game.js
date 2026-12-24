@@ -66,6 +66,10 @@
         nearbyMirrorId: null,
         selectedMirrorId: null,
         draggingMirrorId: null,
+        dayTime: 0,
+        dayDuration: this.config.DAY_DURATION_SECONDS || 60,
+        dayProgress: 0,
+        stability: 100,
         particles: [],
       };
       this._updateBeam();
@@ -115,6 +119,7 @@
       this._updateHazards(dt);
       this._updateShards();
       this._updateBeam();
+      this._updateDaylightCycle(dt);
       this._updateParticles(dt);
 
       // Check exit gate once receiver is active
@@ -625,6 +630,33 @@
       }
     }
 
+    _updateDaylightCycle(dt) {
+      this.world.dayTime += dt;
+      this.world.dayProgress = Math.min(1, this.world.dayTime / this.world.dayDuration);
+
+      // Illumination counts as stable when the receiver crystal or any collector is lit
+      const anyCollectorLit =
+        this.world.collectors &&
+        this.world.collectors.some((c) => c.illuminated || c.sustained);
+      const isLit = this.world.receiverActive || anyCollectorLit;
+
+      if (isLit) {
+        this.world.stability = Math.min(
+          100,
+          this.world.stability + (this.config.STABILITY_RECOVER_RATE || 14) * dt
+        );
+      } else {
+        this.world.stability = Math.max(
+          0,
+          this.world.stability - (this.config.STABILITY_DRAIN_RATE || 10) * dt
+        );
+      }
+
+      if (this.world.stability <= 0) {
+        this.state.setMode(Kaleido.STATES.GAME_OVER);
+      }
+    }
+
     _updateParticles(dt) {
       const list = this.world.particles;
       for (let i = list.length - 1; i >= 0; i--) {
@@ -651,6 +683,8 @@
         collectorsLit: litCount,
         collectorsTotal: collectors.length,
         receiverActive: this.world.receiverActive,
+        dayProgress: this.world.dayProgress,
+        stability: this.world.stability,
       });
     }
 

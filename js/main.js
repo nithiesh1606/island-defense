@@ -7,6 +7,10 @@
   const hudLevelName = document.getElementById("hudLevelName");
   const hudShards = document.getElementById("hudShards");
   const hudCollectors = document.getElementById("hudCollectors");
+  const hudDayLabel = document.getElementById("hudDayLabel");
+  const hudDayBar = document.getElementById("hudDayBar");
+  const hudStabilityLabel = document.getElementById("hudStabilityLabel");
+  const hudStabilityBar = document.getElementById("hudStabilityBar");
   const hudBeam = document.getElementById("hudBeam");
 
   const overlays = {
@@ -53,6 +57,18 @@
           "active",
           info.collectorsTotal > 0 && info.collectorsLit === info.collectorsTotal
         );
+      }
+      if (hudDayLabel && hudDayBar) {
+        const pct = Math.round((info.dayProgress || 0) * 100);
+        const phase = pct < 30 ? "Dawn" : pct < 70 ? "Noon" : "Dusk";
+        hudDayLabel.textContent = `${phase} ${pct}%`;
+        hudDayBar.style.width = `${pct}%`;
+      }
+      if (hudStabilityLabel && hudStabilityBar) {
+        const stab = Math.round(info.stability ?? 100);
+        hudStabilityLabel.textContent = `Stability ${stab}%`;
+        hudStabilityBar.style.width = `${stab}%`;
+        hudStabilityBar.classList.toggle("low", stab < 35);
       }
       hudBeam.textContent = info.receiverActive ? "Beam: Aligned" : "Beam: Dim";
       hudBeam.classList.toggle("active", info.receiverActive);
