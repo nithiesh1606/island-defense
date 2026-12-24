@@ -45,6 +45,14 @@
         walls: def.walls.map((w) => ({ ...w })),
         mirrors: def.mirrors.map((m) => ({ ...m })),
         shards: def.shards.map((s) => ({ ...s, collected: false })),
+        collectors: (def.collectors || []).map((c) => ({
+          ...c,
+          x: c.cx,
+          y: c.cy,
+          t: c.phase || 0,
+          illuminated: false,
+          charge: 0,
+        })),
         hazards: def.hazards.map((h) => ({ ...h })),
         beamSegments: [],
         beamHits: [],
@@ -97,6 +105,7 @@
       this.state.elapsedTime += dt;
       this._updatePlayer(dt);
       this._updateMirrors(dt);
+      this._updateCollectors(dt);
       this._updateHazards(dt);
       this._updateShards();
       this._updateBeam();
@@ -325,6 +334,31 @@
       mirror.y = this.collision.clamp(circle.y, 36 + r, this.config.VIRTUAL_HEIGHT - 36 - r);
     }
 
+    _updateCollectors(dt) {
+      const collectors = this.world.collectors;
+      if (!collectors) return;
+
+      for (const c of collectors) {
+        c.t += c.speed * (c.dir || 1) * dt;
+        const fx = c.freqX || 1;
+        const fy = c.freqY || 1;
+
+        c.x = c.cx + Math.cos(c.t * fx) * c.rx;
+        c.y = c.cy + Math.sin(c.t * fy) * c.ry;
+
+        // Keep collectors within chamber boundaries
+        c.x = this.collision.clamp(c.x, 36 + c.r, this.config.VIRTUAL_WIDTH - 36 - c.r);
+        c.y = this.collision.clamp(c.y, 36 + c.r, this.config.VIRTUAL_HEIGHT - 36 - c.r);
+
+        // Smooth illumination charge / decay
+        if (c.illuminated) {
+          c.charge = Math.min(1, c.charge + dt * 1.4);
+        } else {
+          c.charge = Math.max(0, c.charge - dt * 0.45);
+        }
+      }
+    }
+
     _updateHazards() {
       const p = this.world.player;
       for (const h of this.world.hazards) {
@@ -354,6 +388,13 @@
       const segments = [];
       const hits = [];
       let receiverActive = false;
+
+      // Reset collector illumination before ray pass
+      if (this.world.collectors) {
+        for (const c of this.world.collectors) {
+          c.illuminated = false;
+        }
+      }
 
       const half = this.config.MIRROR.halfLength;
       const maxLen = this.config.MAX_BEAM_LENGTH;
@@ -448,6 +489,23 @@
           color: ray.color,
           intensity: ray.intensity,
         });
+
+        // Detect illumination of moving light collectors along this ray segment
+        if (this.world.collectors) {
+          for (const c of this.world.collectors) {
+            const cHit = this.collision.rayCircle(ray.ox, ray.oy, dx, dy, c.x, c.y, c.r + 3);
+            if (cHit && cHit.t <= closest.t) {
+              c.illuminated = true;
+              hits.push({
+                x: cHit.x,
+                y: cHit.y,
+                color: "#fff7cc",
+                type: "collector",
+                intensity: ray.intensity,
+              });
+            }
+          }
+        }
 
         if (closest.type !== "none") {
           hits.push({

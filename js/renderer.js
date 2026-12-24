@@ -62,7 +62,8 @@
       // 5. Light beam path & intersection flares
       this._drawBeam(ctx, world.beamSegments, world.beamHits, world.receiverActive, time, COLORS);
 
-      // 6. Emitter & Receiver
+      // 6. Emitter, Receiver & Moving Light Collectors
+      this._drawCollectors(ctx, world.collectors, time, COLORS);
       this._drawEmitter(ctx, world.emitter, time, COLORS);
       this._drawReceiver(ctx, world.receiver, world.receiverActive, time, COLORS);
 
@@ -559,6 +560,86 @@
       }
 
       ctx.restore();
+    }
+
+    _drawCollectors(ctx, collectors, time, COLORS) {
+      if (!collectors || !collectors.length) return;
+
+      for (const c of collectors) {
+        const fx = c.freqX || 1;
+        const fy = c.freqY || 1;
+
+        // 1. Subtle dashed track path
+        ctx.save();
+        ctx.strokeStyle = c.illuminated
+          ? "rgba(92, 230, 230, 0.36)"
+          : "rgba(216, 180, 103, 0.2)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        const steps = 64;
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const px = c.cx + Math.cos(a * fx) * c.rx;
+          const py = c.cy + Math.sin(a * fy) * c.ry;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // 2. Moving crystalline collector body
+        ctx.save();
+        ctx.translate(c.x, c.y);
+
+        // Charge progress arc
+        if (c.charge > 0.02) {
+          ctx.strokeStyle = c.illuminated ? COLORS.beamCore : COLORS.beamGlow;
+          ctx.lineWidth = 3;
+          ctx.shadowColor = COLORS.beamGlow;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(0, 0, c.r + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * c.charge);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        // Outer rotating brass bezel
+        ctx.save();
+        ctx.rotate(time * (c.illuminated ? 2.6 : 0.9) * (c.dir || 1));
+        ctx.strokeStyle = c.illuminated ? COLORS.beamGlow : COLORS.wallStroke;
+        ctx.fillStyle = c.illuminated
+          ? "rgba(92, 230, 230, 0.26)"
+          : "rgba(22, 30, 52, 0.78)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const px = Math.cos(a) * c.r;
+          const py = Math.sin(a) * c.r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Inner pulsing lens core
+        const coreR = 5.5 + (c.illuminated ? Math.sin(time * 12) * 1.4 : 0);
+        ctx.fillStyle = c.illuminated ? "#fff7cc" : "rgba(92, 230, 230, 0.45)";
+        if (c.illuminated) {
+          ctx.shadowColor = COLORS.beamGlow;
+          ctx.shadowBlur = 16;
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, coreR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
     }
 
     _drawEmitter(ctx, emitter, time, COLORS) {
