@@ -8,6 +8,7 @@
       this.hudCallbacks = hudCallbacks || {};
 
       this.input = new Kaleido.InputManager(canvas, this.config);
+      this.sound = Kaleido.SoundManager ? new Kaleido.SoundManager() : null;
       this.state = new Kaleido.GameStateManager(Kaleido.LEVELS.length);
       this.collision = Kaleido.CollisionSystem;
       this.renderer = new Kaleido.Renderer(canvas, this.config);
@@ -258,6 +259,7 @@
           tile.timer = 2.0;
           tile.chipTimer = 0.16;
           this._spawnBurst(tile.x + tile.w / 2, tile.y + tile.h / 2, "#f5c96a", 5);
+          if (this.sound) this.sound.playTileWarning();
           continue;
         }
 
@@ -292,6 +294,7 @@
             const cy = tile.y + tile.h / 2;
             this._spawnBurst(cx, cy, "#d8b467", 14);
             this._spawnBurst(cx, cy, "#ff5c77", 10);
+            if (this.sound) this.sound.playTileCollapse();
           }
         }
       }
@@ -326,6 +329,7 @@
         if (clicked) {
           this.world.selectedMirrorId = clicked.id;
           this.world.draggingMirrorId = clicked.id;
+          if (this.sound) this.sound.playSelect();
         } else {
           this.world.selectedMirrorId = null;
           this.world.draggingMirrorId = null;
@@ -406,6 +410,7 @@
         p.animState = "interact";
         p.interactTarget = { x: activeMirror.x, y: activeMirror.y };
         p.facing = Math.atan2(activeMirror.y - p.y, activeMirror.x - p.x);
+        if (this.sound) this.sound.playRotate();
       }
     }
 
@@ -449,6 +454,10 @@
           c.totalLitTime += dt;
           c.charge = Math.min(1, c.holdTime / c.requiredHold);
           if (c.holdTime >= c.requiredHold) {
+            if (!c.sustained) {
+              this._spawnBurst(c.x, c.y, "#fff7cc", 12);
+              if (this.sound) this.sound.playCollectorLit();
+            }
             c.sustained = true;
           }
         } else {
@@ -484,6 +493,7 @@
         if (this.collision.circleOverlap(p.x, p.y, p.r, s.x, s.y, 12)) {
           s.collected = true;
           this._spawnBurst(s.x, s.y, this.config.COLORS.shard, 10);
+          if (this.sound) this.sound.playShardCollect();
         }
       }
     }
@@ -691,11 +701,13 @@
     }
 
     _spawnBurst(x, y, color, count) {
+      const list = this.world.particles;
       for (let i = 0; i < count; i++) {
+        if (list.length >= 120) list.shift();
         const a = Math.random() * Math.PI * 2;
         const speed = 50 + Math.random() * 120;
         const maxLife = 0.35 + Math.random() * 0.25;
-        this.world.particles.push({
+        list.push({
           x,
           y,
           vx: Math.cos(a) * speed,
@@ -855,11 +867,13 @@
     }
 
     startNewGame() {
+      if (this.sound) this.sound.unlock();
       this.state.startNewGame();
       this.loadLevel(this.state.levelIndex);
     }
 
     startLevel(index) {
+      if (this.sound) this.sound.unlock();
       const safeIndex = Math.max(0, Math.min(index, Kaleido.LEVELS.length - 1));
       this.state.levelIndex = safeIndex;
       this.state.setMode(Kaleido.STATES.PLAYING);
